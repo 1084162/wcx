@@ -125,7 +125,7 @@ internal object ModuleDiagnostics {
         "com.tencent.mm.wechatx" to "WeChatX",
         "top.mmjz.floatingclouds" to "浮云",
         "com.wcxlc.kimjaejiang" to "WCXLC（同源二改）",
-        "com.johnny.wcx" to "WCX（当前模块）",
+        "com.johnny.wcx" to "呆萌定制（当前模块）",
     )
 
     val knownModuleCount: Int get() = FRAMEWORK_PACKAGES.size + MODULE_PACKAGES.size

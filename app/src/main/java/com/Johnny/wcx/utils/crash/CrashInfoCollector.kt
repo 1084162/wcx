@@ -37,7 +37,7 @@ object CrashInfoCollector {
         // 崩溃头部信息
 
         val sb = "========================================\n" +
-                "WCX Crash Report\n" +
+                "呆萌定制 Crash Report\n" +
                 "========================================\n\n" +
                 "Crash Time: " + currentTime + "\n" +
                 "Crash Type: " + crashType + "\n\n" +
@@ -381,9 +381,9 @@ object CrashInfoCollector {
 
             foreignModule != null -> CrashClass(
                 code = "OTHER_MODULE",
-                title = "另一个 Xposed 模块导致，与 WCX 无关",
+                title = "另一个 Xposed 模块导致，与呆萌定制无关",
                 reason = "崩溃调用栈里出现了其它 Xposed 模块的代码：$foreignModule。",
-                advice = "请关闭该模块（或它的 WebView / 调试相关功能）后复测；这类崩溃不需要反馈 WCX。",
+                advice = "请关闭该模块（或它的 WebView / 调试相关功能）后复测；这类崩溃不需要反馈呆萌定制。",
             )
 
             classNames.any {

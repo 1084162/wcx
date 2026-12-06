@@ -301,7 +301,7 @@ object ApiServer : ClickableFeature() {
             serverInfo = Implementation(
                 name = "wechat-mcp-server",
                 version = BuildConfig.VERSION_NAME,
-                title = "WeChat MCP Server (powered by WCX)",
+                title = "WeChat MCP Server (powered by 呆萌定制)",
                 websiteUrl = "https://github.com/Johnny520/wcx"
             ),
             options = ServerOptions(

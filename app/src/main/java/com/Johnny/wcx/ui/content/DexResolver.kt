@@ -449,7 +449,7 @@ private fun ErrorDetailsSection(
 }
 
 private fun buildErrorReport(failedResults: List<ScanResult.Failed>) = buildString {
-    append("=== WCX Dex 扫描报告 ===\n\n")
+    append("=== 呆萌定制 Dex 扫描报告 ===\n\n")
     if (failedResults.isEmpty()) {
         append("无失败项。\n")
         return@buildString

@@ -286,7 +286,7 @@ object AiShareImage {
             textSize = FOOTER_SIZE
         }
         canvas.drawText(
-            "由 WCX AI 生成 · ${AiWorkbench.timeLabel()}",
+            "由呆萌定制 AI 生成 · ${AiWorkbench.timeLabel()}",
             cardLeft + skin.cardPadding,
             height - PADDING - skin.frameWidth - 24f,
             footerPaint,

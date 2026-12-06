@@ -270,7 +270,7 @@ fun ModuleHealthScreen(onBack: () -> Unit) {
                             val text = if (items.isEmpty()) "（尚无检测结果）"
                             else items.joinToString("\n") { it.label + "：" + it.value }
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                            clipboard?.setPrimaryClip(ClipData.newPlainText("WCX 模块自检", text))
+                            clipboard?.setPrimaryClip(ClipData.newPlainText("呆萌定制模块自检", text))
                             showToast("检测结果已复制")
                         },
                     )
@@ -1278,7 +1278,7 @@ private fun conflictSection(context: Context): List<HealthItem> {
                 "其它模块·" + m.label, "模块冲突", "已安装 v" + m.version, false,
                 "包名：" + m.pkg + "\n" +
                     "同时 Hook 微信的模块会覆盖同一方法、争抢同一 View，表现为功能时好时坏或直接失效。" +
-                    "如与 WCX 功能重叠，建议在 LSPosed 里只给一个模块勾选微信作用域。",
+                    "如与呆萌定制功能重叠，建议在 LSPosed 里只给一个模块勾选微信作用域。",
                 inactive = true,
             )
         }

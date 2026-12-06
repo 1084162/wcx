@@ -247,7 +247,7 @@ object AppUpdater {
 
     private fun enqueueDownload(context: Context, url: String, fileName: String): Long {
         val request = DownloadManager.Request(url.toUri()).apply {
-            setTitle("WCX 更新")
+            setTitle("呆萌定制更新")
             setDescription("正在下载更新...")
             setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)

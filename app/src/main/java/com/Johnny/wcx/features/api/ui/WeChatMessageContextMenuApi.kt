@@ -246,7 +246,7 @@ object WeChatMessageContextMenuApi : ApiFeature(), IResolveDex {
                 if (mergeEnabled) {
                     // collapse everything into a single zhiyou entry backed by a Compose dialog
                     if (applicableItems.isNotEmpty()) {
-                        addMenuItem.invoke(MERGED_MENU_ITEM_ID, "WCX", ExtensionIcon)
+                        addMenuItem.invoke(MERGED_MENU_ITEM_ID, "呆萌定制", ExtensionIcon)
                     }
                 } else {
                     for (item in applicableItems) {
@@ -337,7 +337,7 @@ object WeChatMessageContextMenuApi : ApiFeature(), IResolveDex {
                     }
 
                 // collapse everything into a single zhiyou entry backed by a Compose dialog
-                addMenuItem.invoke(MERGED_MENU_ITEM_ID, "WCX", ExtensionIcon)
+                addMenuItem.invoke(MERGED_MENU_ITEM_ID, "呆萌定制", ExtensionIcon)
             } catch (ex: Throwable) {
                 WeLogger.e(
                     TAG,
@@ -385,7 +385,7 @@ object WeChatMessageContextMenuApi : ApiFeature(), IResolveDex {
     ) {
         showComposeDialog(view.context) {
             AlertDialogContent(
-                title = { Text("WCX") },
+                title = { Text("呆萌定制") },
                 text = {
                     LazyColumn(
                         Modifier
@@ -462,13 +462,13 @@ object WeChatMessageContextMenuApi : ApiFeature(), IResolveDex {
         }
 
         if (adaptedRows.isEmpty() && autoRows.isEmpty()) {
-            showToast("没有可用于所选消息的${"WCX"}菜单项")
+            showToast("没有可用于所选消息的${"呆萌定制"}菜单项")
             return
         }
 
         showComposeDialog(view.context) {
             AlertDialogContent(
-                title = { Text("${"WCX"} (${msgInfos.size} 条消息)") },
+                title = { Text("${"呆萌定制"} (${msgInfos.size} 条消息)") },
                 text = {
                     LazyColumn(
                         Modifier

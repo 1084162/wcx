@@ -220,7 +220,7 @@ fun HiddenContactsDiagnosticsScreen(onBack: () -> Unit) {
                             val text = if (rows.isEmpty()) "（尚无诊断结果）"
                             else rows.joinToString("\n") { "${it.label}：${it.value}" }
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                            clipboard?.setPrimaryClip(ClipData.newPlainText("WCX 隐藏联系人诊断", text))
+                            clipboard?.setPrimaryClip(ClipData.newPlainText("呆萌定制隐藏联系人诊断", text))
                             showToast("诊断信息已复制")
                         }
                     }

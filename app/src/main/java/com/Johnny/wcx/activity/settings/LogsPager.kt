@@ -628,7 +628,7 @@ private fun LogLevelSheet(
     fun copyText(text: String) {
         val ok = runCatching {
             val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-            cb?.setPrimaryClip(ClipData.newPlainText("WCX 日志 " + levelName, text))
+            cb?.setPrimaryClip(ClipData.newPlainText("呆萌定制日志 " + levelName, text))
         }.isSuccess
         android.widget.Toast.makeText(context, if (ok) "已复制" else "复制失败", android.widget.Toast.LENGTH_SHORT).show()
     }

@@ -330,7 +330,7 @@ object GroupMemberBlock : ClickableFeature(), WeDatabaseListenerApi.IInsertFilte
     private fun copyToClipboard(ctx: Context, text: String) {
         runCatching {
             val clipboard = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-            clipboard?.setPrimaryClip(ClipData.newPlainText("WCX 群屏蔽规则", text))
+            clipboard?.setPrimaryClip(ClipData.newPlainText("呆萌定制群屏蔽规则", text))
         }.onFailure { WeLogger.w(TAG, "复制失败", it) }
     }
 }

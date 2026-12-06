@@ -87,7 +87,7 @@ object FeaturesLoader {
         }
 
         if (TargetProcesses.isInMain && Preferences.showStartupToast) {
-            showToast("WCX 加载成功!")
+            showToast("呆萌定制加载成功!")
         }
     }
 

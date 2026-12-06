@@ -147,7 +147,7 @@ import com.composables.icons.materialsymbols.outlinedfilled.Wallet
 @Feature(
     name = "微信主页侧边栏",
     categories = ["界面美化"],
-    description = "在微信主页添加左侧侧滑边栏：方式一为内置面板（头像/签名/天气/每日一言/4 槽快捷），方式二为 WeKit 负一屏全家桶，两者互斥见设置"
+    description = "在微信主页添加左侧侧滑边栏：方式一为内置面板（头像/签名/天气/每日一言/4 槽快捷），方式二为呆萌定制负一屏全家桶，两者互斥见设置"
 )
 object HomeSidePanelFeature : ClickableFeature(), com.Johnny.wcx.features.core.ILateAttach {
     override val defaultEnabled: Boolean = true
@@ -469,7 +469,7 @@ object HomeSidePanelFeature : ClickableFeature(), com.Johnny.wcx.features.core.I
     /** 模块内置功能（用于 slot 选择） */
     private fun moduleTargets(): List<Triple<String, String, String>> {
         return listOf(
-            Triple("WCX 设置", "⚙", "com.Johnny.wcx.activity.settings.SettingsActivity"),
+            Triple("呆萌定制设置", "⚙", "com.Johnny.wcx.activity.settings.SettingsActivity"),
             Triple("清空未读", "✓", "__clear_unread__")
         )
     }
@@ -1548,11 +1548,11 @@ private fun isHomeTabClass(className: String): Boolean {
         if (clearUnreadEnabled) list.add(FeatureEntry(MaterialSymbols.OutlinedFilled.Check_circle, "清空未读") {
             markAllConversationsRead(act)
         })
-        if (wcxSettingsEnabled) list.add(FeatureEntry(MaterialSymbols.OutlinedFilled.Settings, "WCX 设置") {
+        if (wcxSettingsEnabled) list.add(FeatureEntry(MaterialSymbols.OutlinedFilled.Settings, "呆萌定制设置") {
             try {
                 val intent = Intent(act, Class.forName("com.Johnny.wcx.activity.settings.SettingsActivity")).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
                 act.startActivity(intent)
-            } catch (e: Throwable) { WeLogger.e(TAG, "WCX 设置启动异常", e); showToast("无法打开WCX设置") }
+            } catch (e: Throwable) { WeLogger.e(TAG, "WCX 设置启动异常", e); showToast("无法打开呆萌定制设置") }
         })
         val customs = loadCustomFeatures()
         customs.forEach { cf ->
@@ -2682,7 +2682,7 @@ private fun isHomeTabClass(className: String): Boolean {
                                         onClick = { localSideMode = 2 },
                                     )
                                 },
-                                headlineContent = { Text("方式二 · WeKit 侧边栏") },
+                                headlineContent = { Text("方式二 · 呆萌定制侧边栏") },
                                 supportingContent = { Text("负一屏全家桶：拖拽编辑/卡片/农历/一言/天气/钱包等") },
                             )
                             Text(

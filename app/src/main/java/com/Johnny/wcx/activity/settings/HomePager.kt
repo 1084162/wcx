@@ -321,7 +321,7 @@ fun HomePager(
     // 展开时贴状态栏显示在左上角，上滑时大小标题一起收起、title 淡入顶栏中间，下滑再展开。
     // 原来标题写成列表的第一个 item，顶栏另占一层高度，所以 WCX 离状态栏很远、也不会折叠。
     MiuixListScaffold(
-        title = "WCX",
+        title = "呆萌定制",
         subtitle = "微信，解锁超能力，重构你的使用体验",
     ) {
         // ---- 样式开关：经典四 Tab ⇄ 单页 Dashboard ----

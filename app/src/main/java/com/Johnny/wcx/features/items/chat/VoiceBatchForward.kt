@@ -620,7 +620,7 @@ object VoiceBatchForward : ClickableFeature(), WeChatMessageContextMenuApi.IMenu
                         modifier = Modifier.padding(vertical = 4.dp)
                     ) {
                         Text(
-                            "用法一：聊天里多选若干条语音 → 底部 WCX 菜单 → 语音批量转发 → 勾选目标会话。\n" +
+                            "用法一：聊天里多选若干条语音 → 底部呆萌定制菜单 → 语音批量转发 → 勾选目标会话。\n" +
                                 "用法二：下面的按钮，手动选源会话与目标会话（多选菜单失效时用这条）。",
                             style = MaterialTheme.typography.bodySmall
                         )

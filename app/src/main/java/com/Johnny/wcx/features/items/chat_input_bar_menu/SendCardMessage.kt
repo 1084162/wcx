@@ -203,7 +203,7 @@ object SendCardMessage : SwitchFeature() {
                         color = WxPalette.textSecondary()
                     )
                     Spacer(Modifier.height(10.dp))
-                    AiInputField("标题", title, "例如：WCX 更新了", { title = it })
+                    AiInputField("标题", title, "例如：呆萌定制更新了", { title = it })
                     Spacer(Modifier.height(10.dp))
                     AiInputField("描述", desc, "一句话说明这张卡片", { desc = it })
                     Spacer(Modifier.height(10.dp))
