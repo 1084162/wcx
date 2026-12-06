@@ -63,6 +63,7 @@ import org.commonmark.node.Paragraph
 
 @Feature(name = "Markdown 渲染", categories = ["聊天"], description = "渲染 Markdown 消息")
 object MarkdownRendering : ClickableFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "MarkdownRendering"
 

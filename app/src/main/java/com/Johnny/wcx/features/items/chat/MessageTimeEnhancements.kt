@@ -57,6 +57,7 @@ import com.Johnny.wcx.utils.formatEpoch
 @Feature(name = "消息时间增强", categories = ["聊天"], description = "显示精确消息发送时间并允许显示更多详情")
 object MessageTimeEnhancements : ClickableFeature(),
     WeChatMessageViewApi.ICreateViewListener {
+    override val defaultEnabled: Boolean = true
 
     override fun onEnable() {
         WeChatMessageViewApi.addListener(this)

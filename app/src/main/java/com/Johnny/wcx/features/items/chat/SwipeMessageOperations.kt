@@ -57,6 +57,7 @@ import kotlin.math.abs
 @Feature(name = "滑动消息快捷操作", categories = ["聊天"], description = "在消息上滑动以引用, 并可选复读或编辑为次要操作")
 object SwipeMessageOperations : ClickableFeature(), IResolveDex,
     WeChatMessageViewApi.ICreateViewListener {
+    override val defaultEnabled: Boolean = true
 
     // Mutable per-view gesture state. RecyclerView recycles message views, so chattingContext is
     // refreshed on every onBindView (see onCreateView) rather than captured once.

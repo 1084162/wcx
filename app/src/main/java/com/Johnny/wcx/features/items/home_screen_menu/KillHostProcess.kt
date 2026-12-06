@@ -9,6 +9,7 @@ import com.Johnny.wcx.utils.killHost
 
 @Feature(name = "强行停止", categories = ["首页右上角菜单"], description = "在首页右上角菜单添加「强行停止」选项")
 object KillHostProcess : SwitchFeature(), WeHomeScreenPopupMenuApi.IMenuItemsProvider {
+    override val defaultEnabled: Boolean = true
 
     override fun onEnable() {
         WeHomeScreenPopupMenuApi.addProvider(this)

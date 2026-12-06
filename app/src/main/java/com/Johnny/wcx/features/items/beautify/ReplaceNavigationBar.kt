@@ -89,6 +89,7 @@ import kotlin.math.roundToInt
 
 @Feature(name = "美化首页底部导航栏", categories = ["界面美化"], description = "将首页底部导航栏替换为 Material Design 或 Backdrop 风格")
 object ReplaceNavigationBar : ClickableFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private data class NavItem(
         val outlined: ImageVector,

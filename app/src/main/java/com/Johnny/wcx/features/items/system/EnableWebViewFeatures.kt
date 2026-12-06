@@ -11,6 +11,7 @@ import com.Johnny.wcx.features.core.SwitchFeature
 
 @Feature(name = "强制启用 WebView 菜单", categories = ["系统与隐私"], description = "强制显示 WebView 页面右上角菜单按钮")
 object EnableWebViewFeatures : SwitchFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private val TRUE_INTENT_KEYS =
         setOf("show_feedback", "KRightBtn", "KShowFixToolsBtn", "key_enable_fts_quick")

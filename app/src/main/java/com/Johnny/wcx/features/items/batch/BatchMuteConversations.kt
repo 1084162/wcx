@@ -30,6 +30,7 @@ import kotlin.time.Duration.Companion.milliseconds
     description = "选择多个好友或群聊后, 批量开启或关闭消息免打扰"
 )
 object BatchMuteConversations : ClickableFeature() {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "BatchMuteConversations"
 

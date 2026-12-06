@@ -18,6 +18,7 @@ import java.time.temporal.ChronoUnit
     description = "在联系人详情页显示添加好友的日期与已添加天数；微信没记录时按最早聊天记录估算",
 )
 object ShowFriendAddedTime : SwitchFeature(), WeContactHeaderApi.Provider {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "ShowFriendAddedTime"
     /** 资料页把「当前查看谁」放在 intent 里，不同微信版本/入口的 key 不完全一致，全部试一遍。 */

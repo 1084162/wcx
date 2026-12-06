@@ -42,6 +42,7 @@ import java.time.LocalDate
 
 @Feature(name = "自定义输入框占位符文本", categories = ["聊天"], description = "自定义聊天输入框中显示的占位符文本\n统计信息每天自动清除")
 object CustomChatInputBarPlaceholderText : ClickableFeature(), IResolveDex, WeDatabaseListenerApi.IInsertListener {
+    override val defaultEnabled: Boolean = true
 
     private var lastDayOfMonth by prefOption("custom_pt_day", 0)
     private var totC by prefOption("custom_pt_tot_count", 0)

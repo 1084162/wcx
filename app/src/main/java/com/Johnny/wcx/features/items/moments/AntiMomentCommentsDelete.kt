@@ -20,6 +20,7 @@ import com.Johnny.wcx.utils.reflection.int
 
 @Feature(name = "朋友圈评论防撤回", categories = ["朋友圈"], description = "拦截朋友圈评论删除并添加标记")
 object AntiMomentCommentsDelete : SwitchFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "AntiMomentCommentsDelete"
 

@@ -12,6 +12,7 @@ import com.Johnny.wcx.utils.android.showToast
 
 @Feature(name = "显示微信 ID", categories = ["联系人详情页面"], description = "在联系人与群组详情页面显示微信 ID")
 object ShowWxIdInContactDetails : SwitchFeature(), IContactInfoProvider {
+    override val defaultEnabled: Boolean = true
 
     private const val PREF_KEY = "wxid_display"
 

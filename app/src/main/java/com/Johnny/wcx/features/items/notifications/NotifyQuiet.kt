@@ -48,6 +48,7 @@ import java.util.Calendar
     description = "指定时段或始终不弹新消息通知，可设置例外会话"
 )
 object NotifyQuiet : ClickableFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "NotifyQuiet"
 

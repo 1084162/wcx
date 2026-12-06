@@ -32,6 +32,7 @@ import kotlin.math.roundToInt
 
 @Feature(name = "对话框窗口级背景模糊", categories = ["界面美化"], description = "为模块与微信的对话框添加窗口级模糊处理 [需 SDK >= 31]")
 object ApplyDialogBackgroundBlur : ClickableFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "ApplyDialogBackgroundBlur"
 

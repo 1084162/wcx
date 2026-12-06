@@ -27,6 +27,7 @@ import com.Johnny.wcx.utils.WeLogger
     description = "编辑朋友圈返回弹出「保留当前内容?」对话框后, 触发系统返回手势可直接关闭对话框并留在编辑页"
 )
 object MomentsEditorBackOptimization : SwitchFeature() {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "MomentsEditorBackOptimization"
 

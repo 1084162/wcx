@@ -22,6 +22,7 @@ import java.util.concurrent.ConcurrentHashMap
     description = "禁用主页下滑进入「最近」页：在首页会话列表顶部拦截向下拖拽，并吞掉下拉弹层的下拉手势"
 )
 object HideHomeScreenSwipeDownPage : SwitchFeature() {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "HideHomeScreenSwipe"
     private const val BOUNCE_VIEW_NAME = "com.tencent.mm.ui.widget.pulldown.WeUIBounceViewV2"

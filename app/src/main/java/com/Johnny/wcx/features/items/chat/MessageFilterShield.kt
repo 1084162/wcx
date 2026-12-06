@@ -64,6 +64,7 @@ object MessageFilterShield : ClickableFeature(),
     WeDatabaseListenerApi.IInsertListener,
     WeDatabaseListenerApi.IInsertFilter,
     WeChatMessageViewApi.ICreateViewListener {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "MessageFilterShield"
 

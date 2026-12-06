@@ -90,6 +90,7 @@ import kotlin.math.min
     description = "为指定联系人或群组使用本地图片替换显示的头像"
 )
 object CustomLocalFriendAvatars : ClickableFeature(), IContactInfoProvider, IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private const val PREF_KEY = "custom_avatar"
     private const val SEP = ";"

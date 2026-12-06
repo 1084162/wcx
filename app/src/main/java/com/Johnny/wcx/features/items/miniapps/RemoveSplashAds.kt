@@ -12,6 +12,7 @@ import org.json.JSONObject
 
 @Feature(name = "移除开屏广告", categories = ["小程序"], description = "跳过小程序开屏广告")
 object RemoveSplashAds : SwitchFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "RemoveSplashAds"
 

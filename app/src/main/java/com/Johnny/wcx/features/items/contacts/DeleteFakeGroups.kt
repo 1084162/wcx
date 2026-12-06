@@ -31,6 +31,7 @@ import kotlin.concurrent.thread
     description = "彻底清除假群组 (仅清除本地数据库，不影响原群)。"
 )
 object DeleteFakeGroups : ClickableFeature() {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "DeleteFakeGroups"
 

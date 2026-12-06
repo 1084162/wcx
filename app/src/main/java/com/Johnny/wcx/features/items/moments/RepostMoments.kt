@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
     description = "转发他人的朋友圈, 支持实况图片\n图片/视频会在转发前自动缓存, 无需先点开; 实况视频如转发后空白请先播放一次"
 )
 object RepostMoments : SwitchFeature(), WeMomentsContextMenuApi.IMenuItemsProvider {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "RepostMoments"
 

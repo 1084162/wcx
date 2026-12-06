@@ -9,6 +9,7 @@ import org.json.JSONObject
 
 @Feature(name = "移除视频广告", categories = ["小程序"], description = "跳过小程序视频广告")
 object RemoveVideoAds : SwitchFeature() {
+    override val defaultEnabled: Boolean = true
 
     override fun onEnable() {
         // 精确匹配 4 参重载 subscribeHandler(String, String, int, String)。

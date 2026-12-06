@@ -14,6 +14,7 @@ import com.Johnny.wcx.ui.utils.CameraIcon
 @Suppress("DEPRECATION")
 @Feature(name = "消息转圈", categories = ["朋友圈"], description = "将一些简单的消息转发到朋友圈")
 object ForwardMessagesToMoments : SwitchFeature(), WeChatMessageContextMenuApi.IMenuItemsProvider {
+    override val defaultEnabled: Boolean = true
 
     override fun onEnable() {
         WeChatMessageContextMenuApi.addProvider(this)

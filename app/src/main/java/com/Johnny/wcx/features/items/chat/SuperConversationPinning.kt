@@ -43,6 +43,7 @@ object SuperConversationPinning : SwitchFeature(),
     WeConversationContextMenuApi.IMenuItemsProvider,
 //    WeDatabaseListenerApi.IQueryListener,
     IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "SuperConversationPinning"
     private const val PRIORITIES_KEY = "super_conversation_pinning_priorities"

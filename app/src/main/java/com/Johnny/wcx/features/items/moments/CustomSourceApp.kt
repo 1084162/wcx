@@ -33,6 +33,7 @@ import java.util.LinkedList
 
 @Feature(name = "自定义尾巴", categories = ["朋友圈"], description = "自定义发表朋友圈显示的应用来源")
 object CustomSourceApp : ClickableFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "CustomSourceApp"
 

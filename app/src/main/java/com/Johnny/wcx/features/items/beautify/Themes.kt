@@ -123,6 +123,7 @@ import kotlin.math.roundToInt
     description = "应用 THEMES_PATH 中的主题，切换后重启微信生效"
 )
 object Themes : ClickableFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "Themes"
 

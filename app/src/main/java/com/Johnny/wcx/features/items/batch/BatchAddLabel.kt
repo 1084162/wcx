@@ -43,6 +43,7 @@ import kotlin.time.Duration.Companion.milliseconds
     description = "为选中的多个好友追加同一个标签, 可选择已有标签或新建, 请求会自动间隔以规避服务器风控"
 )
 object BatchAddLabel : ClickableFeature() {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "BatchAddLabel"
 

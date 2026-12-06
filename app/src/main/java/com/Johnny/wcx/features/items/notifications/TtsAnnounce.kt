@@ -45,6 +45,7 @@ import java.util.concurrent.atomic.AtomicBoolean
     description = "收到消息时朗读发送者与内容"
 )
 object TtsAnnounce : ClickableFeature(), WeDatabaseListenerApi.IInsertListener {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "TtsAnnounce"
 

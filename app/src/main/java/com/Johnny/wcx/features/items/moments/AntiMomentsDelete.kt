@@ -22,6 +22,7 @@ import com.Johnny.wcx.utils.WeLogger
 object AntiMomentsDelete : SwitchFeature(),
     WeDatabaseListenerApi.IUpdateListener,
     WeDatabaseListenerApi.IDeleteFilter {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "AntiMomentsDelete"
     private const val TBL_SNS_INFO = "SnsInfo"

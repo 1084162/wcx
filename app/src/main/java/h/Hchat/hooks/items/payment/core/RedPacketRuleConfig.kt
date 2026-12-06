@@ -227,11 +227,11 @@ class RedPacketRuleResolver(private val settings: RedPacketSettings) {
                 grabMode = settings.getInt(RedPacketSettings.KEY_GRAB_MODE, RedPacketSettings.DEFAULT_GRAB_MODE),
                 delayMode = settings.getInt(
                     RedPacketSettings.KEY_DELAY_MODE,
-                    if (settings.getDelayMillis() > 0L) RedPacketRuleConfig.DELAY_CUSTOM else RedPacketRuleConfig.DELAY_FIXED
+                    if (settings.getDelayMillis() > 0L) RedPacketRuleConfig.DELAY_CUSTOM else RedPacketRuleConfig.DELAY_RANDOM
                 ),
                 delayMs = settings.getDelayMillis(),
-                randomMinMs = settings.getInt(RedPacketSettings.KEY_DELAY_RANDOM_MIN, 0).coerceAtLeast(0).toLong(),
-                randomMaxMs = settings.getInt(RedPacketSettings.KEY_DELAY_RANDOM_MAX, 0).coerceAtLeast(0).toLong(),
+                randomMinMs = settings.getInt(RedPacketSettings.KEY_DELAY_RANDOM_MIN, 800).coerceAtLeast(0).toLong(),
+                randomMaxMs = settings.getInt(RedPacketSettings.KEY_DELAY_RANDOM_MAX, 2500).coerceAtLeast(0).toLong(),
                 skipSelf = settings.getBoolean(RedPacketSettings.KEY_SKIP_SELF, false),
                 listMode = settings.getInt(RedPacketSettings.KEY_MODE, 0),
                 whitelist = settings.getString(RedPacketSettings.KEY_WHITELIST, ""),

@@ -138,7 +138,7 @@ object HideVoipSurface : SwitchFeature() {
     description = "点开名单内联系人的聊天页会立即退出；临时显示期间放行",
 )
 object BlockHiddenChatSurface : SwitchFeature() {
-    override val defaultEnabled: Boolean = false
+    override val defaultEnabled: Boolean = true
     override fun onEnable() = HideContacts.onSurfaceChanged()
     override fun onDisable() = HideContacts.onSurfaceChanged()
 }
@@ -149,7 +149,7 @@ object BlockHiddenChatSurface : SwitchFeature() {
     description = "点开名单内联系人的资料页会立即退出；临时显示期间放行",
 )
 object BlockHiddenProfileSurface : SwitchFeature() {
-    override val defaultEnabled: Boolean = false
+    override val defaultEnabled: Boolean = true
     override fun onEnable() = HideContacts.onSurfaceChanged()
     override fun onDisable() = HideContacts.onSurfaceChanged()
 }
@@ -200,7 +200,7 @@ object HideUnreadSurface : SwitchFeature() {
     description = "名单内联系人打来时立即向对方拒接（关闭则仅隐藏来电，对方会响到超时）",
 )
 object AutoRejectVoipSurface : SwitchFeature() {
-    override val defaultEnabled: Boolean = false
+    override val defaultEnabled: Boolean = true
     override fun onEnable() = HideContacts.onSurfaceChanged()
     override fun onDisable() = HideContacts.onSurfaceChanged()
 }
@@ -214,7 +214,7 @@ object AutoRejectVoipSurface : SwitchFeature() {
     description = "名单内联系人来消息时（通知被隐藏）补一次短震动提醒",
 )
 object VibrateHiddenSurface : SwitchFeature() {
-    override val defaultEnabled: Boolean = false
+    override val defaultEnabled: Boolean = true
     override fun onEnable() = HideContacts.onSurfaceChanged()
     override fun onDisable() = HideContacts.onSurfaceChanged()
 }
@@ -228,7 +228,7 @@ object VibrateHiddenSurface : SwitchFeature() {
     description = "名单内联系人的通知被隐藏后，改发一条「微信团队」聚合提醒（显示未读条数）",
 )
 object TeamSummarySurface : SwitchFeature() {
-    override val defaultEnabled: Boolean = false
+    override val defaultEnabled: Boolean = true
     override fun onEnable() = HideContacts.onSurfaceChanged()
     override fun onDisable() = HideContacts.onSurfaceChanged()
 }

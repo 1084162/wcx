@@ -81,6 +81,7 @@ import androidx.compose.ui.graphics.Color as ComposeColor
 
 @Feature(name = "自定义消息气泡", categories = ["界面美化"], description = "自定义聊天中的消息气泡图片和颜色")
 object CustomMessageBubbles : ClickableFeature(), WeChatMessageViewApi.ICreateViewListener {
+    override val defaultEnabled: Boolean = true
 
     private val TAG = this::class.simpleName
 

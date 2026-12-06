@@ -110,6 +110,7 @@ object ConversationAggregation : ClickableFeature(),
     WeDatabaseListenerApi.IUpdateListener,
     WeStartActivityApi.IStartActivityListener,
     IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "AggregateChats"
     const val FOLDER_PREFIX = "wekit_folder_"

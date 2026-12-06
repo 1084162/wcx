@@ -49,6 +49,7 @@ import kotlin.io.path.writeText
     description = "通过转账接口获取并显示群成员的实名尾字"
 )
 object DisplayGroupMemberRealNamesLastChar : ClickableFeature(), IContactInfoProvider {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "DisplayGroupMemberRealNamesLastChar"
 

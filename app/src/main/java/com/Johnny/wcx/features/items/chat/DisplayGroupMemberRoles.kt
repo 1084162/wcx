@@ -43,6 +43,7 @@ import kotlin.math.roundToInt
 @Feature(name = "显示群成员身份", categories = ["聊天"], description = "在群聊中显示群成员的身份: 群主, 管理员, 成员")
 object DisplayGroupMemberRoles : ClickableFeature(), IResolveDex,
     WeChatMessageViewApi.ICreateViewListener {
+    override val defaultEnabled: Boolean = true
 
     private val methodGetChatroomData by dexMethod {
         matcher {

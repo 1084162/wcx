@@ -12,6 +12,7 @@ import com.Johnny.wcx.features.core.SwitchFeature
     description = "禁用微信启动时弹出的「刚刚在看的「视频号」」继续浏览提示条"
 )
 object DisableResumeWatchingToast : SwitchFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private val methodShowRecoveryToast by dexMethod(allowFailure = true) {
         // 注意：只保留仍被引用的两串会多命中到无关 lambda（实测 8.0.79 落到 f94/a.invoke()），

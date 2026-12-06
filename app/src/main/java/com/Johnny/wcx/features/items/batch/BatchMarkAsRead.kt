@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
     description = "选择多个好友或群聊后, 将它们的对话一次性标记为已读"
 )
 object BatchMarkAsRead : ClickableFeature() {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "BatchMarkAsRead"
 

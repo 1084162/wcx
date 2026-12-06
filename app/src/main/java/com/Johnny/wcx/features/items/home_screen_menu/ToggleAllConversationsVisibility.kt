@@ -10,6 +10,7 @@ import com.Johnny.wcx.ui.utils.VisibilityOffIcon
 
 @Feature(name = "显隐全部对话", categories = ["首页右上角菜单"], description = "在首页右上角菜单添加菜单项, 可显示或隐藏全部对话")
 object ToggleAllConversationsVisibility : SwitchFeature(), WeHomeScreenPopupMenuApi.IMenuItemsProvider {
+    override val defaultEnabled: Boolean = true
 
     override fun onEnable() {
         WeHomeScreenPopupMenuApi.addProvider(this)

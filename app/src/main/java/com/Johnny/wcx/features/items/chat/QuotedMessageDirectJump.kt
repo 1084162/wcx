@@ -10,6 +10,7 @@ import com.Johnny.wcx.utils.enumValueOfClass
 
 @Feature(name = "引用消息直达", categories = ["聊天"], description = "点击被引用消息时直接跳转至对应消息")
 object QuotedMessageDirectJump : SwitchFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private val methodClickEvent by dexMethod {
         searchPackages("com.tencent.mm.ui.chatting.viewitems")

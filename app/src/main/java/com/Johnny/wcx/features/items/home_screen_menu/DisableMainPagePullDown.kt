@@ -72,6 +72,7 @@ object MiniProgramIcon : Drawable() {
 
 @Feature(name = "禁止主页下滑进入最近页面", categories = ["小程序"], description = "禁止主页下滑进入最近页面，支持通过加号菜单和标题栏图标唤起小程序面板")
 object DisableMainPagePullDown : SwitchFeature(), WeHomeScreenPopupMenuApi.IMenuItemsProvider {
+    override val defaultEnabled: Boolean = true
 
     // 两个独立开关
     private var showInPlusMenu by WePrefs.prefOption("disable_main_page_pull_down_show_in_menu", true)

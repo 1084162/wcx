@@ -79,6 +79,7 @@ internal val EDGE_TTS_VOICES = listOf(
     description = "长按语音按钮打开语音面板",
 )
 object VoicePanel : SwitchFeature() { // entry implementation in ChatFooterHooks
+    override val defaultEnabled: Boolean = true
 
     fun openPanel(anchor: View) {
         val context = anchor.context

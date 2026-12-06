@@ -40,6 +40,7 @@ import java.util.Locale
     description = "导出选中对话的聊天记录为 TXT / CSV / JSON 格式，保存到 Download/WCX 目录"
 )
 object ExportChatHistory : ClickableFeature() {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "ExportChatHistory"
 

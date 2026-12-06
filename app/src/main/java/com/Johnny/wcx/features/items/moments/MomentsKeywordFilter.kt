@@ -70,6 +70,7 @@ import java.util.WeakHashMap
     description = "按关键词屏蔽朋友圈动态，支持好友范围、白名单、关键词分组、匹配模式"
 )
 object MomentsKeywordFilter : ClickableFeature() {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "MomentsKeywordFilter"
 

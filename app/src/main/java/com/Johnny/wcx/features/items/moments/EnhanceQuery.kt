@@ -7,6 +7,7 @@ import com.Johnny.wcx.utils.WeLogger
 
 @Feature(name = "朋友圈查询增强", categories = ["朋友圈"], description = "显示历史撤回以及缓存过的朋友圈内容")
 object EnhanceQuery : SwitchFeature(), WeDatabaseListenerApi.IQueryListener {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "EnhanceQuery"
 

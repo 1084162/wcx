@@ -15,6 +15,7 @@ import java.util.WeakHashMap
 
 @Feature(name = "合并消息显示", categories = ["聊天"], description = "将同一发送者的连续多条消息合并为一组消息显示 (Telegram 风格)")
 object MergeMessagesIntoGroups : SwitchFeature(), WeChatMessageViewApi.ICreateViewListener {
+    override val defaultEnabled: Boolean = true
 
     override fun onEnable() {
         WeChatMessageViewApi.addListener(this)

@@ -57,6 +57,7 @@ import com.Johnny.wcx.utils.android.isDarkMode
     description = "居中「我」界面的资料卡",
 )
 object CenterProfileCard : ClickableFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "CenterProfileCard"
     private const val CENTER_CARD_TAG = "wekit_account_info_center_card"

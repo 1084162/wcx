@@ -30,6 +30,7 @@ import kotlin.io.path.outputStream
 @Feature(name = "下载媒体", categories = ["视频号"], description = "向视频分享菜单中添加「复制链接」与「下载」菜单项")
 object DownloadMedia : SwitchFeature(),
     WeShortVideosShareMenuApi.IMenuItemsProvider {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "DownloadMedia"
     private const val ENCRYPTED_PREFIX_SIZE = 128 * 1024

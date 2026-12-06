@@ -8,6 +8,7 @@ import org.luckypray.dexkit.DexKitBridge
 
 @Feature(name = "禁止上传正在输入状态", categories = ["聊天"], description = "禁止微信上传「对方正在输入」状态")
 object DisableTypingStatusUploading : SwitchFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private val classMmTypingSendReq by dexClass()
 

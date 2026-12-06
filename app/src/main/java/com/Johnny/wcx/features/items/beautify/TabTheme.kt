@@ -92,6 +92,7 @@ import kotlin.io.path.writeText
     description = "为微信主页、通讯录、发现、我四个页面分别设置背景图片，支持主题包导入导出"
 )
 object TabTheme : ClickableFeature() {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "TabTheme"
     private const val OVERLAY_TAG_PREFIX = "wcx_tab_theme_"

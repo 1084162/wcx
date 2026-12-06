@@ -15,6 +15,7 @@ import kotlin.io.path.deleteRecursively
 
 @Feature(name = "禁用微信热更新", categories = ["系统与隐私"], description = "禁止微信热更新, 避免被强制更新到不兼容版本")
 object DisableHostHotUpdates : SwitchFeature() {
+    override val defaultEnabled: Boolean = true
 
     private val componentNames = listOf(
         "com.tencent.tinker.lib.service.TinkerPatchForeService",

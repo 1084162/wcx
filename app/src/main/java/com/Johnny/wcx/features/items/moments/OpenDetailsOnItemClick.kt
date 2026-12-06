@@ -22,6 +22,7 @@ import java.lang.reflect.Method
     description = "点击一条朋友圈的空白区域直接进入该条朋友圈的详情页面"
 )
 object OpenDetailsOnItemClick : SwitchFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "OpenDetailsOnItemClick"
     private const val DETAIL_UI = "${PackageNames.WECHAT}.plugin.sns.ui.SnsCommentDetailUI"

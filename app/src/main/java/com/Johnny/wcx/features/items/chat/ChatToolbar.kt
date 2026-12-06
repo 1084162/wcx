@@ -137,6 +137,7 @@ private enum class ToolbarDisplayMode(val preferenceValue: String, val label: St
 @SuppressLint("StaticFieldLeak")
 @Feature(name = "聊天工具栏", categories = ["聊天"], description = "在输入框上方添加工具栏")
 object ChatToolbar : ClickableFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "ChatToolbar"
 

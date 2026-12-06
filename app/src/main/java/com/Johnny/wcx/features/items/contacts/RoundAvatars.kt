@@ -26,6 +26,7 @@ import org.luckypray.dexkit.DexKitBridge
     description = "自定义微信全局头像渲染的圆角弧度"
 )
 object RoundAvatars : ClickableFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private const val KEY_ROUND_AVATAR = "round_avatar_radius_factor"
 

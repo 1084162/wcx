@@ -56,6 +56,7 @@ import de.robv.android.xposed.XposedBridge
     description = "朋友圈信息流里的视频不再随滑动自动播放，点播放按钮或点开全屏才播放"
 )
 object DisableVideosAutoPlay : SwitchFeature() {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "DisableVideosAutoPlay"
 

@@ -7,6 +7,7 @@ import com.Johnny.wcx.features.core.SwitchFeature
 
 @Feature(name = "禁用「转发截图」提示", categories = ["系统与隐私"], description = "你在教我做事?")
 object DisableShareScreenshotToast : SwitchFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     // 8.0.80 锚点重描：旧串 "showShareTongue, shareTongue already showing..." 已被删除（0 引用）。
     // 新版截图分享 UI 改为 BottomSheet 体系，显示入口为 initImageBottomSheet

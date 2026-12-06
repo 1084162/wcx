@@ -71,6 +71,7 @@ import java.util.Locale
     description = "列出全部关注的公众号，多选后批量取消关注（优先调用微信原生批量取关）"
 )
 object BatchUnsubscribeOfficialAccounts : ClickableFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "BatchUnsubscribeOfficialAccounts"
 

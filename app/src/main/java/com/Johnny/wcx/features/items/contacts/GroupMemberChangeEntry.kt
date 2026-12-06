@@ -17,6 +17,7 @@ import com.Johnny.wcx.utils.android.showToast
     description = "进群、退群提醒"
 )
 object GroupMemberChangeEntry : ClickableFeature() {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "GroupMemberChangeEntry"
 

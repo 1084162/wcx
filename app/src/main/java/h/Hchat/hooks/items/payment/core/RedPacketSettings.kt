@@ -77,7 +77,7 @@ class RedPacketSettings @JvmOverloads constructor(
         const val KEY_SKIP_SELF = "hb_skip_self"
         const val KEY_AUTO_CLOSE = "hb_auto_close"
         const val KEY_GRAB_MODE = "hb_grab_mode"
-        const val DEFAULT_GRAB_MODE = 1
+        const val DEFAULT_GRAB_MODE = 0
         const val KEY_MODE = "hb_auto_mode"
         const val KEY_WHITELIST = "hb_auto_whitelist"
         const val KEY_BLACKLIST = "hb_auto_blacklist"

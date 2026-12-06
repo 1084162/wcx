@@ -20,6 +20,7 @@ import java.lang.reflect.Method
     description = "朋友圈视频播放器内单击视频将展开/折叠控制栏而非关闭视频 (遇到长视频下意识点一下就给我视频关了, 有点反人类了)"
 )
 object NoCloseVideoPlayerOnClick : SwitchFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private lateinit var activityField: Field
     private lateinit var viewStateField: Field

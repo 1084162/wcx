@@ -10,6 +10,7 @@ import com.Johnny.wcx.features.core.SwitchFeature
 
 @Feature(name = "快捷清除引用", categories = ["聊天"], description = "在输入退格时若输入框无文字自动清除引用")
 object QuickRemoveQuote : SwitchFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private val methodSupportAutoCompleteOnKey by dexMethod {
         searchPackages("com.tencent.mm.pluginsdk.ui.chat")

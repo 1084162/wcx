@@ -101,6 +101,7 @@ import kotlin.io.path.name
     description = "六款卡通主题一键应用：全局沉浸壁纸（主页/设置/朋友圈等全部页面，扫一扫除外）+ 对应主题气泡，支持透明度调节与恢复默认主题"
 )
 object ThemeStore : ClickableFeature(), WeChatMessageViewApi.ICreateViewListener {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "ThemeStore"
     private const val WALLPAPER_TAG = "wcx_theme_store_wallpaper"

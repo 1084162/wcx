@@ -48,6 +48,7 @@ import java.util.Locale
     description = "在朋友圈列表项底部显示详情信息"
 )
 object DisplayDetails : ClickableFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "DisplayDetails"
 

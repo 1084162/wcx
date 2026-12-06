@@ -42,6 +42,7 @@ import com.Johnny.wcx.utils.formatEpoch
     description = "添加好友时自动备注"
 )
 object AutoRemarkNewFriends : ClickableFeature() {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "AutoRemarkNewFriends"
 

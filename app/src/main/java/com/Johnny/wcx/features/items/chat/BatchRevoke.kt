@@ -12,6 +12,7 @@ import com.Johnny.wcx.utils.android.showToast
 
 @Feature(name = "批量撤回", categories = ["聊天"], description = "向消息长按菜单添加菜单项, 可批量撤回消息")
 object BatchRevoke : SwitchFeature(), WeChatMessageContextMenuApi.IMenuItemsProvider {
+    override val defaultEnabled: Boolean = true
 
     override fun onEnable() {
         WeChatMessageContextMenuApi.addProvider(this)

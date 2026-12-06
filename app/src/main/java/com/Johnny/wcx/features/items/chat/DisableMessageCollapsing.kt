@@ -9,6 +9,7 @@ import com.Johnny.wcx.utils.reflection.bool
 
 @Feature(name = "禁用消息折叠", categories = ["聊天"], description = "阻止聊天消息被折叠")
 object DisableMessageCollapsing : SwitchFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private val methodFoldMsg by dexMethod {
         matcher {

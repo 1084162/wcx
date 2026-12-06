@@ -60,6 +60,7 @@ import kotlinx.coroutines.withTimeoutOrNull
     description = "按公众号 / 订阅号 / 群聊 / 单聊批量清理会话（默认只从列表移除，保留聊天记录）"
 )
 object BatchClearConversationsByCategory : ClickableFeature() {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "BatchClearConversationsByCategory"
 

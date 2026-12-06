@@ -36,6 +36,7 @@ import java.util.WeakHashMap
     description = "精简我的页面的部分组件",
 )
 object HideMeTabPageItems : ClickableFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private var hideMoments by WePrefs.prefOption("hide_me_moments", false)
     private var hideFinder by WePrefs.prefOption("hide_me_finder", false)

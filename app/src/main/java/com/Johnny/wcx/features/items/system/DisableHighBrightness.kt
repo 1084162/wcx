@@ -8,6 +8,7 @@ import com.Johnny.wcx.features.core.SwitchFeature
 
 @Feature(name = "禁止屏幕高亮度", categories = ["系统与隐私"], description = "禁止微信将屏幕亮度设置得过高")
 object DisableHighBrightness : SwitchFeature() {
+    override val defaultEnabled: Boolean = true
 
     override fun onEnable() {
         PhoneWindow::class.reflekt()

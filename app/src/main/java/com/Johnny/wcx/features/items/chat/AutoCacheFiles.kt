@@ -39,6 +39,7 @@ import java.util.concurrent.ConcurrentHashMap
 object AutoCacheFiles : ClickableFeature(),
     WeDatabaseListenerApi.IInsertListener,
     WeDatabaseListenerApi.IUpdateListener {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "AutoCacheFiles"
 

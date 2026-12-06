@@ -15,6 +15,7 @@ import java.lang.reflect.InvocationTargetException
 @Feature(name = "自动语音转文字", categories = ["聊天"], description = "自动将语音消息转为文字")
 object AutoSpeechToText : SwitchFeature(),
     WeChatMessageViewApi.ICreateViewListener {
+    override val defaultEnabled: Boolean = true
 
     private val processedMessages = LruCache<Long, Boolean>()
 

@@ -33,6 +33,7 @@ import kotlin.io.path.copyTo
     description = "上传时不压缩图片, 过大可能上传失败"
 )
 object NoCompressUploadedImages : ClickableFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private const val MODE_CONVERT = 0
     private const val MODE_COPY = 1

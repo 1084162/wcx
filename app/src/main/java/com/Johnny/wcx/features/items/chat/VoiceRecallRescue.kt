@@ -67,6 +67,7 @@ import kotlinx.coroutines.withContext
     description = "撤回前先把语音文件备份到模块目录, 消息还原后若原文件已被清理则自动回填, 让被撤回的语音仍可播放"
 )
 object VoiceRecallRescue : ClickableFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "VoiceRecallRescue"
 

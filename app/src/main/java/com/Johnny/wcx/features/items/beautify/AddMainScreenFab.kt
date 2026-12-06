@@ -119,6 +119,7 @@ import java.util.UUID
 
 @Feature(name = "主屏幕添加 FAB", categories = ["界面美化"], description = "向微信主屏幕添加浮动操作按钮")
 object AddMainScreenFab : ClickableFeature() {
+    override val defaultEnabled: Boolean = true
     private var fabLifecycleCallback: Application.ActivityLifecycleCallbacks? = null
     private val fabExpandedState = mutableStateOf(false)
     private val convListVisibleState = mutableStateOf(true)

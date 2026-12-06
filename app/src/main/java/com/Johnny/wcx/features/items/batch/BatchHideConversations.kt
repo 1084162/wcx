@@ -25,6 +25,7 @@ import kotlinx.coroutines.withContext
     description = "从对话列表移除选中的对话 (仅删除 rconversation 记录, 保留聊天记录), 重新收到消息时对话会再次出现"
 )
 object BatchHideConversations : ClickableFeature() {
+    override val defaultEnabled: Boolean = true
 
     override val noSwitchWidget = true
 

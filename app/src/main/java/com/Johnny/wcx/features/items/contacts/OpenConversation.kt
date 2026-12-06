@@ -19,6 +19,7 @@ import com.Johnny.wcx.utils.android.showToast
 
 @Feature(name = "跳转对话", categories = ["联系人与群组"], description = "打开指定微信 ID 的对话/好友主页/好友设置界面")
 object OpenConversation : ClickableFeature() {
+    override val defaultEnabled: Boolean = true
 
     override val noSwitchWidget = true
 

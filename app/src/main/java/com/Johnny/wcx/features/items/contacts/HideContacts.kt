@@ -94,6 +94,7 @@ import java.lang.reflect.Modifier as JavaModifier
 )
 object HideContacts : ClickableFeature(), IResolveDex, WeChatInputBarApi.IInputBarListener,
     WeDatabaseListenerApi.IQueryListener {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "HideContacts"
 

@@ -73,6 +73,7 @@ import kotlinx.coroutines.withContext
     description = "多选语音消息后转发到多个会话: 队列逐条发送、每条间隔可配置、失败自动重试一次并汇总失败项"
 )
 object VoiceBatchForward : ClickableFeature(), WeChatMessageContextMenuApi.IMenuItemsProvider {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "VoiceBatchForward"
 

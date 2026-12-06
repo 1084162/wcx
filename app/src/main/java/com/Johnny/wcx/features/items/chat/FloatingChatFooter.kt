@@ -42,6 +42,7 @@ import kotlin.math.roundToInt
     description = "将聊天输入框改为悬浮卡片形式, 带有圆角、阴影和侧边距"
 )
 object FloatingChatFooter : ClickableFeature(), IResolveDex, ILateAttach {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "FloatingChatFooter"
 

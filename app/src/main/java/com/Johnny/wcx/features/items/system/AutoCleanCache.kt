@@ -24,6 +24,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 @Feature(name = "清理缓存垃圾", categories = ["系统与隐私"], description = "自动或手动清理微信的缓存")
 object AutoCleanCache : ClickableFeature() {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "AutoCleanCache"
     private const val CLEAN_INTERVAL = 30 * 60 * 1000L // 每 30 分钟清理一次

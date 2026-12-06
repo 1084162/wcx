@@ -20,6 +20,7 @@ import com.Johnny.wcx.ui.utils.showComposeDialog
 @Feature(name = "修改文本消息显示", categories = ["聊天"], description = "向消息长按菜单添加菜单项, 可修改本地消息显示内容")
 object ModifyTextMessageDisplay : SwitchFeature(),
     WeChatMessageContextMenuApi.IMenuItemsProvider {
+    override val defaultEnabled: Boolean = true
 
     override fun onEnable() {
         WeChatMessageContextMenuApi.addProvider(this)

@@ -22,6 +22,7 @@ import java.time.format.DateTimeFormatter
 
 @Feature(name = "红包页面详情", categories = ["红包与支付"], description = "红包领取页面显示更加详细的领取情况")
 object DisplayRedPacketDetails : SwitchFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "DisplayRedPacketDetails"
 

@@ -24,6 +24,7 @@ import com.Johnny.wcx.utils.android.showToast
 @Feature(name = "显示消息详情", categories = ["聊天"], description = "向消息长按菜单添加菜单项, 可查看消息详情")
 object DisplayMessageDetails : SwitchFeature(),
     WeChatMessageContextMenuApi.IMenuItemsProvider {
+    override val defaultEnabled: Boolean = true
 
     override fun onEnable() {
         WeChatMessageContextMenuApi.addProvider(this)

@@ -12,6 +12,7 @@ import java.lang.reflect.Field
 
 @Feature(name = "移除嵌入广告", categories = ["小程序"], description = "移除小程序嵌入广告")
 object RemoveEmbeddedAds : SwitchFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private val ctorNetSceneJSOperateWxData by dexConstructor {
         matcher {

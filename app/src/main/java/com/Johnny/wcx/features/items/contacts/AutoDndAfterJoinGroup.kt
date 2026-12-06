@@ -31,6 +31,7 @@ import java.util.Locale
     description = "加入新的群聊后自动开启消息免打扰"
 )
 object AutoDndAfterJoinGroup : SwitchFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "AutoDndAfterJoinGroup"
     private const val MAX_SNAPSHOTS = 128

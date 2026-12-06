@@ -150,6 +150,7 @@ import com.composables.icons.materialsymbols.outlinedfilled.Wallet
     description = "在微信主页添加左侧侧滑边栏：方式一为内置面板（头像/签名/天气/每日一言/4 槽快捷），方式二为 WeKit 负一屏全家桶，两者互斥见设置"
 )
 object HomeSidePanelFeature : ClickableFeature(), com.Johnny.wcx.features.core.ILateAttach {
+    override val defaultEnabled: Boolean = true
 
     override val alwaysEnabled = false
     override val noSwitchWidget = false

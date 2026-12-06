@@ -11,6 +11,7 @@ import java.lang.reflect.Modifier
 
 @Feature(name = "去除菜单限制", categories = ["小程序"], description = "移除小程序右上角菜单的限制")
 object RemoveMenuLimits : SwitchFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private lateinit var showAndClickableEnumValue: Any
 

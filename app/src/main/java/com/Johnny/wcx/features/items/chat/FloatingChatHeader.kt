@@ -88,6 +88,7 @@ import kotlin.math.roundToInt
     description = "将聊天界面顶部标题栏及标题下方挂件改为悬浮卡片形式, 带有圆角、阴影和侧边距\n"
 )
 object FloatingChatHeader : ClickableFeature(), IResolveDex, ILateAttach {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "FloatingChatHeader"
 

@@ -21,6 +21,7 @@ import java.util.WeakHashMap
 
 @Feature(name = "拦截朋友圈广告", categories = ["朋友圈"], description = "拦截朋友圈广告")
 object RemoveMomentsAds : SwitchFeature(), WeDatabaseListenerApi.IInsertListener {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "RemoveMomentsAds"
     private const val TBL_SNS_INFO = "SnsInfo"

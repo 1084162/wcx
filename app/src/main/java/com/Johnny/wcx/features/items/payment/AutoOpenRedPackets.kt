@@ -65,6 +65,7 @@ import kotlin.random.Random
 @SuppressLint("DiscouragedApi")
 @Feature(name = "自动抢红包", categories = ["红包与支付"], description = "监听消息并自动拆开红包")
 object AutoOpenRedPackets : ClickableFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "AutoOpenRedPackets"
 

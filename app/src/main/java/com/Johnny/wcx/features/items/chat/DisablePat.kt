@@ -7,6 +7,7 @@ import com.Johnny.wcx.features.core.SwitchFeature
 
 @Feature(name = "禁用拍一拍", categories = ["聊天"], description = "双击他人头像时不发送拍一拍")
 object DisablePat : SwitchFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private val methodAvatarDoubleClick by dexMethod {
         matcher {

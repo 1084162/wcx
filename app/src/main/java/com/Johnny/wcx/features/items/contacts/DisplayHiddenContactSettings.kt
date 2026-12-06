@@ -8,6 +8,7 @@ import com.Johnny.wcx.features.core.SwitchFeature
 
 @Feature(name = "显示隐藏朋友设置项", categories = ["联系人与群组"], description = "阻止微信隐藏朋友设置; 部分设置项可能显示异常, 但不影响功能")
 object DisplayHiddenContactSettings : SwitchFeature() {
+    override val defaultEnabled: Boolean = true
 
     override fun onEnable() {
         ProfileSettingUI::class.reflekt()

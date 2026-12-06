@@ -65,6 +65,7 @@ import kotlin.io.path.writeText
     description = "长按朋友圈自定义该条底部详细信息\n需同时打开「朋友圈/底部详细信息」"
 )
 object CustomDetails : ClickableFeature(), WeMomentsContextMenuApi.IMenuItemsProvider, IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "CustomDetails"
 

@@ -34,6 +34,7 @@ private const val TAG = "MomentsHider"
     description = "「发现」页里的「朋友圈」一行不再显示（不影响朋友圈本身的数据与其它入口）",
 )
 object HideDiscoverMomentsEntry : SwitchFeature() {
+    override val defaultEnabled: Boolean = true
 
     override fun onEnable() {
         hookListFilter(this, "com.tencent.mm.ui.FindMoreFriendsUI") { label ->
@@ -50,6 +51,7 @@ object HideDiscoverMomentsEntry : SwitchFeature() {
     description = "朋友圈「谁可以看 / 部分可见」里的分组（标签）项不再显示",
 )
 object HideMomentsGroupTag : SwitchFeature() {
+    override val defaultEnabled: Boolean = true
 
     private val PAGES = listOf(
         "com.tencent.mm.plugin.sns.ui.SnsTagDetailUI",

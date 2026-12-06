@@ -19,6 +19,7 @@ import java.util.WeakHashMap
     description = "隐藏视频号评论区中的广告卡片"
 )
 object RemoveCommentAds : SwitchFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     /**
      * 广告角标文案。8.0.65-8.0.76 评论区广告项右上角均为该文案

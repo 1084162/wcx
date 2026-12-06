@@ -11,6 +11,7 @@ import com.Johnny.wcx.features.core.SwitchFeature
     description = "隐藏主页顶部其他设备已登录横幅"
 )
 object HideOtherDevicesBanner : SwitchFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private val methodSetOtherOnlineBannerVisibility by dexMethod {
         searchPackages("com.tencent.mm.ui.conversation.banner")

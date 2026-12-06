@@ -120,6 +120,7 @@ import androidx.compose.ui.text.style.TextOverflow
     description = "按年份或数量批量删除自己发布的朋友圈\n自动识别删除参数 · 节流执行 · 支持中止"
 )
 object BatchDeleteMoments : ClickableFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     /**
      * 纯操作型功能：点进去直接扫描/删除，不需要外层开关（用户反馈）。

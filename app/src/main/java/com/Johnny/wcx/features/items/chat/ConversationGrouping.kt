@@ -114,6 +114,7 @@ import java.lang.reflect.Modifier as JavaModifier
 
 @Feature(name = "对话分组", categories = ["聊天"], description = "向主页顶部添加 Tab 栏, 将对话分组\n建议同时启用「界面美化/隐藏主页下滑「最近」页」")
 object ConversationGrouping : ClickableFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     const val GROUP_PREFIX = "wcxlc_group_"
 

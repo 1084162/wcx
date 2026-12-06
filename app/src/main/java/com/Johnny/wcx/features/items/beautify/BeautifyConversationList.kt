@@ -58,6 +58,7 @@ private enum class ConversationListPreset(
     description = "为主页会话列表提供卡片布局、未读突出和分隔线设置"
 )
 object BeautifyConversationList : ClickableFeature() {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "BeautifyConversationList"
 

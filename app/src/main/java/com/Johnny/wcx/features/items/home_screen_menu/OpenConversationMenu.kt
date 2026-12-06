@@ -16,6 +16,7 @@ import com.Johnny.wcx.utils.HookParam
     description = "在首页右上角菜单添加「跳转对话」选项"
 )
 object OpenConversationMenu : SwitchFeature(), WeHomeScreenPopupMenuApi.IMenuItemsProvider {
+    override val defaultEnabled: Boolean = true
 
     override fun onEnable() {
         WeHomeScreenPopupMenuApi.addProvider(this)

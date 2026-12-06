@@ -59,7 +59,7 @@ object GroupChatManage : ClickableFeature(), WeContactPrefsScreenApi.IContactInf
     private const val TAG = "GroupChatManage"
 
     /** 纯配置类功能，默认开启。 */
-    override val defaultEnabled: Boolean = true
+    override val defaultEnabled: Boolean = false
 
     private const val PREF_KEY = "wcx_group_chat_manage"
 

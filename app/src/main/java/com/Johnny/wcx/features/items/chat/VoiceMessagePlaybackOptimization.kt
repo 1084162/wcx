@@ -56,6 +56,7 @@ import com.Johnny.wcx.utils.reflection.bool
     description = "优化语音消息听筒/扬声器自动切换: 完全禁用自动切换, 或切换后继承播放进度不再从头重播"
 )
 object VoiceMessagePlaybackOptimization : ClickableFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "VoicePlaybackOptimization"
 

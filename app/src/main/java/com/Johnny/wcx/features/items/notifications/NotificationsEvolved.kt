@@ -51,6 +51,7 @@ import kotlin.time.Duration.Companion.milliseconds
     description = "让微信的新消息通知更易用\n1. 「快速回复」按钮\n2. 「标记为已读」按钮\n3. 使用原生对话样式 (MessagingStyle)"
 )
 object NotificationsEvolved : SwitchFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "NotificationsEvolved"
 

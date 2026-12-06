@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 
 @Feature(name = "消息复读", categories = ["聊天"], description = "向消息长按菜单添加菜单项, 可复读一些常见消息")
 object RepeatMessages : SwitchFeature(), WeChatMessageContextMenuApi.IMenuItemsProvider {
+    override val defaultEnabled: Boolean = true
 
     private val TAG = RepeatMessages::class.java.simpleName
 

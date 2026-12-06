@@ -84,6 +84,7 @@ import java.util.concurrent.ConcurrentHashMap
 @Feature(name = "防撤回", categories = ["聊天"], description = "阻止撤回消息")
 object AntiMessageRecall : ClickableFeature(), WeXmlParserApi.IAfterParseListener,
     WeChatMessageViewApi.ICreateViewListener, WeDatabaseListenerApi.IUpdateListener, IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "AntiMessageRecall"
 

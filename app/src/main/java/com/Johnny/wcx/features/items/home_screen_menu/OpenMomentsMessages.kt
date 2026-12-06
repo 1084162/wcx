@@ -22,6 +22,7 @@ import com.Johnny.wcx.utils.android.showToast
     description = "在首页右上角菜单加一项，直接进入朋友圈消息列表（打开即清红点）",
 )
 object OpenMomentsMessages : SwitchFeature(), WeHomeScreenPopupMenuApi.IMenuItemsProvider {
+    override val defaultEnabled: Boolean = true
 
     private const val SNS_MSG_UI = "com.tencent.mm.plugin.sns.ui.SnsMsgUI"
 

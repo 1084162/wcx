@@ -47,6 +47,7 @@ import kotlin.math.abs
     description = "在主页对话列表向左滑动展开菜单, 可对对话执行隐藏或删除等操作\n点击配置可选择启用「置顶」和「免打扰」快捷按钮"
 )
 object SwipeConversationOperations : ClickableFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     // Layout / gesture tuning.
     private const val BUTTON_WIDTH_DP = 72  // width of each action button
