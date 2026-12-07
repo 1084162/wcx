@@ -3989,6 +3989,7 @@ internal fun GroupMemberPickerRoute.depth(): Int = when (this) {
 }
 
 @OptIn(ExperimentalAnimationApi::class)
+@Composable
 internal fun <T> SettingsRouteTransition(
     targetState: T,
     modifier: Modifier = Modifier.fillMaxSize(),

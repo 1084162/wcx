@@ -7044,6 +7044,47 @@ internal fun favoriteSummary(value: String): String {
     return if (count == 0) "未选择收藏" else "已选择 $count 个收藏"
 }
 
+internal fun redPacketReplyContentSummary(replyMode: Int, value: String, withHint: Boolean = true): String {
+    return if (replyMode == RedPacketRuleConfig.REPLY_FAVORITE) {
+        favoriteSummary(value)
+    } else {
+        redPacketReplyFileSummary(value, withHint)
+    }
+}
+
+internal fun redPacketReplyFileSummary(value: String, withHint: Boolean = true): String {
+    val names = RedPacketRuleConfig.splitTokens(value)
+        .map { redPacketReplyFileDisplayName(it) }
+        .filter { it.isNotBlank() }
+    if (names.isEmpty()) return "未选择文件"
+    val preview = names.take(3).joinToString("、")
+    val suffix = when {
+        names.size == 1 -> ""
+        names.size > 3 -> " 等 ${names.size} 个文件"
+        else -> "，共 ${names.size} 个"
+    }
+    val summary = "已选择：$preview$suffix"
+    return if (withHint) "$summary，点击重新选择" else summary
+}
+
+internal fun redPacketReplyFileDisplayName(value: String): String {
+    val raw = value.trim()
+    if (raw.isBlank()) return ""
+    val name = if (raw.startsWith("content://", ignoreCase = true) || raw.startsWith("file://", ignoreCase = true)) {
+        runCatching { Uri.parse(raw) }.getOrNull()
+            ?.lastPathSegment
+            ?.let { Uri.decode(it) }
+            ?.substringAfterLast('/')
+            ?.substringAfterLast(':')
+            .orEmpty()
+            .ifBlank { raw.substringAfterLast('/') }
+    } else {
+        File(raw).name.ifBlank { raw.substringAfterLast('/') }
+    }
+    val cacheNameMatch = Regex("""^\d{10,}_(.+)$""").matchEntire(name)
+    return (cacheNameMatch?.groupValues?.getOrNull(1) ?: name).trim()
+}
+
 internal fun <T> List<T>.selectedFirst(isSelected: (T) -> Boolean): List<T> {
     if (size < 2) return this
     val selected = ArrayList<T>()
