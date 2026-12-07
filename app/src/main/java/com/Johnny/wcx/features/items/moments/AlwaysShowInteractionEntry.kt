@@ -26,6 +26,7 @@ import com.Johnny.wcx.utils.android.baseActivity
     description = "没有未读互动消息时也在朋友圈顶部显示互动消息入口"
 )
 object AlwaysShowInteractionEntry : SwitchFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
     private const val TAG = "AlwaysShowInteractionEntry"
 
     private const val HEADER_UIC =

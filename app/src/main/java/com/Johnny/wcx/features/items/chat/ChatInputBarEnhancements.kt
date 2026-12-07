@@ -43,6 +43,7 @@ import kotlinx.serialization.json.putJsonObject
     description = "为聊天输入栏添加更多功能\n在聊天界面长按「发送」或「加号菜单」按钮打开菜单\n菜单功能: 「发送语音文件」「发送卡片消息」「@所有人」"
 )
 object ChatInputBarEnhancements : SwitchFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     val methodSendMessage by dexMethod {
         searchPackages("com.tencent.mm.pluginsdk.ui.chat")

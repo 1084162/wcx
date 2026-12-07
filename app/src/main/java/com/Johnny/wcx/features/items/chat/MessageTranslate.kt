@@ -60,6 +60,7 @@ import kotlinx.coroutines.withContext
     description = "长按文字消息菜单增加「翻译」，弹窗展示原文与译文并可复制\n引擎可选 AI 模型（复用 AI 自动回复配置）或免费翻译接口"
 )
 object MessageTranslate : SwitchFeature(), WeChatMessageContextMenuApi.IMenuItemsProvider {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "MessageTranslate"
 

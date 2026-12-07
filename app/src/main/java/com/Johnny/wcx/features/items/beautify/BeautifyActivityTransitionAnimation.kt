@@ -14,6 +14,7 @@ import com.Johnny.wcx.utils.WeLogger
 
 @Feature(name = "美化活动过渡动画", categories = ["界面美化"], description = "将部分活动过渡动画替换为默认过渡或元素级共享动画 (没做完)")
 object BeautifyActivityTransitionAnimation : SwitchFeature() {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "BeautifyActivityTransitionAnimation"
     private var width = 0

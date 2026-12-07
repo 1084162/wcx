@@ -16,6 +16,7 @@ import com.Johnny.wcx.utils.strings.isGroupChatWxId
     description = "在联系人与群组详情页面添加入口, 可查看任意群成员的全部历史消息"
 )
 object DisplayGroupMemberMessages : SwitchFeature(), WeContactPrefsScreenApi.IContactInfoProvider {
+    override val defaultEnabled: Boolean = true
 
     private const val PREF_KEY = "member_msg"
 

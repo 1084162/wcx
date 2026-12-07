@@ -10,6 +10,7 @@ import com.Johnny.wcx.features.core.SwitchFeature
     description = "开启后, 消息长按菜单只显示一个知友项, 点击后在对话框中集中展示所有模块菜单项"
 )
 object MergeChatMessageContextMenuItems : SwitchFeature() {
+    override val defaultEnabled: Boolean = true
 
     // 具体实现在 WeChatMessageContextMenuApi：这里只把开关状态同步过去，
     // 让 API 层不反向依赖具体功能。

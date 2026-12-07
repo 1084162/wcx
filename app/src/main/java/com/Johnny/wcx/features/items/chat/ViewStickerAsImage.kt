@@ -42,6 +42,7 @@ import org.luckypray.dexkit.DexKitBridge
     description = "点击聊天中的贴纸时使用微信原生图片查看器打开"
 )
 object ViewStickerAsImage : SwitchFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
     private const val TAG = "ViewStickerAsImage"
 
     private val methodEmojiClickHandler by dexMethod()

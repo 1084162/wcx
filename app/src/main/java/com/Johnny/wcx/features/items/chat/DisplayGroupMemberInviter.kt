@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
     description = "在群成员详情页面添加入口, 可查看该成员的进群邀请者"
 )
 object DisplayGroupMemberInviter : SwitchFeature(), IContactInfoProvider {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "DisplayGroupMemberInviter"
 

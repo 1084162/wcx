@@ -83,7 +83,8 @@ import java.util.concurrent.ConcurrentHashMap
 
 @Feature(name = "防撤回", categories = ["聊天"], description = "阻止撤回消息")
 object AntiMessageRecall : ClickableFeature(), WeXmlParserApi.IAfterParseListener,
-    WeChatMessageViewApi.ICreateViewListener, WeDatabaseListenerApi.IUpdateListener, IResolveDex {
+    WeChatMessageViewApi.ICreateViewListener, WeDatabaseListenerApi.IUpdateListener,
+    WeDatabaseListenerApi.IDeleteFilter, IResolveDex {
     override val defaultEnabled: Boolean = true
 
     private const val TAG = "AntiMessageRecall"
@@ -113,9 +114,28 @@ object AntiMessageRecall : ClickableFeature(), WeXmlParserApi.IAfterParseListene
     // tracked here, persisted as "<talker>\u001F<msgSvrId>" entries.
     private var recalledRecords by prefOption("recall_records", emptySet())
 
+    // 被撤回消息的首次记录时间，与 recalledRecords 平行持久化，条目形如
+    // "<key>\u001E<epochMs>"。上限：最近 500 条、保留 7 天，超了丢最旧的，
+    // 避免撤回记录在 MMKV 里无限增长。
+    private var recalledAtRecords by prefOption("recall_records_at", emptySet())
+
+    private val recalledAtCache = ConcurrentHashMap<String, Long>()
+    private const val RECALL_RECORD_MAX = 500
+    private const val RECALL_RECORD_TTL_MS = 7L * 24 * 60 * 60 * 1000
+    private const val AT_SEPARATOR = "\u001E"
+
     // In-memory mirror of [recalledRecords] for the per-bind hot path.
     @Volatile
     private var recalledKeyCache: Set<String> = emptySet()
+
+    // 待拦截删除集合：revokemsg 的 XML 一到就记下被撤回消息的 msgSvrId（见 onParse）。
+    // 微信在 8.0.79 上收到撤回后可能直接 DELETE 原消息行而不是 update 改写，
+    // 只监听 update 的旧实现拦不到这条路，消息会直接消失。朋友圈防撤回
+    //（AntiMomentsDelete）早就是 update + delete 双路，这里补上同一做法。
+    // 只拦「刚收到过 revokemsg」的行：用户自己删消息 / 清空会话的 delete
+    // 没有对应的 revokemsg，不受影响；条目 10 分钟后过期，避免陈旧记录误拦。
+    private val pendingRecallSvrIds = ConcurrentHashMap<Long, Long>()
+    private const val PENDING_RECALL_TTL_MS = 10L * 60 * 1000
 
     // Content views currently dimmed by us, keyed by their bound row, so a rebind restores the
     // exact view we changed instead of clobbering other features' animations (e.g.
@@ -261,8 +281,19 @@ object AntiMessageRecall : ClickableFeature(), WeXmlParserApi.IAfterParseListene
 
     override fun onEnable() {
         recalledKeyCache = recalledRecords
+        // 旧版本升上来：没有时间戳的老记录按现在算首次记录时间，再按 500 条 / 7 天裁剪一次。
+        recalledAtCache.clear()
+        recalledAtCache.putAll(parseRecalledAt(recalledAtRecords))
+        val now = System.currentTimeMillis()
+        for (key in recalledKeyCache) {
+            recalledAtCache.putIfAbsent(key, now)
+        }
+        pruneRecalledRecords(now)
+        persistRecalledRecords()
         WeXmlParserApi.addListener(this)
         WeChatMessageViewApi.addListener(this)
+        // addListener 会按接口类型分发：本对象同时是 IUpdateListener 与
+        // IDeleteFilter，两路拦截都会注册上。
         WeDatabaseListenerApi.addListener(this)
         hookRevokeHandler()
         WeLogger.i(TAG, "enabled, style=$displayStyle, recallOutgoing=$recallOutgoing")
@@ -359,9 +390,7 @@ object AntiMessageRecall : ClickableFeature(), WeXmlParserApi.IAfterParseListene
         }
 
         // 新版徽标样式: 记进持久化列表 + 立刻刷新已经绑定的气泡。
-        val key = encodeKey(talker, msgSvrId)
-        recalledKeyCache = recalledKeyCache + key
-        recalledRecords = recalledKeyCache
+        rememberRecalled(talker, msgSvrId)
         refreshBoundViews(talker, msgSvrId)
         // 绑定表里没有对应 View（消息还没走过一次 onBind、或消息 View 监听没挂上）时，
         // 直接让 adapter 按 msgSvrId 反查已经显示在屏幕上的那一行，补上灰标。
@@ -402,7 +431,20 @@ object AntiMessageRecall : ClickableFeature(), WeXmlParserApi.IAfterParseListene
         WeChatMessageViewApi.removeListener(this)
         WeDatabaseListenerApi.removeListener(this)
         rawRowCache.clear()
+        pendingRecallSvrIds.clear()
         noticeNotified.clear()
+    }
+
+    /**
+     * 自检：doRevokeMsg 锚点没解析到时，首层拦截（整个跳过撤回处理）不可用，
+     * 只剩撤回消息解析 + 数据库兜底两层。自检页会把「开关已开 && runtimeIssue() != null」
+     * 列为「开着但没生效」，让问题看得见而不是静默失效。
+     */
+    override fun runtimeIssue(): String? {
+        if (!isEnabled) return null
+        return if (methodRevokeHandler.isPlaceholder) {
+            "防撤回入口（doRevokeMsg）未解析到：首层拦截不可用，当前靠撤回消息解析 + 数据库兜底拦截"
+        } else null
     }
 
     // ── 防撤回自己的消息（数据库更新层） ─────────────────────────────────────────
@@ -482,19 +524,90 @@ object AntiMessageRecall : ClickableFeature(), WeXmlParserApi.IAfterParseListene
                 )
             }
         } else if (serverId != 0L && !talker.isNullOrEmpty()) {
-            val key = encodeKey(talker, serverId)
-            recalledKeyCache = recalledKeyCache + key
-            recalledRecords = recalledKeyCache
+            rememberRecalled(talker, serverId)
             refreshBoundViews(talker, serverId)
         }
 
         WeLogger.i(TAG, "blocked recall via database (msgId=$msgId, isSend=$isSend)")
     }
 
+    // ── 防撤回（删除层） ───────────────────────────────────────────────────
+    //
+    // 8.0.79 上微信收到撤回后可能直接 DELETE 原消息行（而不是 update 改写成提示），
+    // 旧实现只监听 update，这条路完全拦不到，消息直接消失——这是本次「防撤回失效」
+    // 最可能的缺口。朋友圈防撤回（AntiMomentsDelete）早就是 update + delete 双路。
+    //
+    // 只拦同时满足三条的删除：目标表是 message、where 子句按行定位
+    //（msgId / msgSvrId；整表清空、按会话清空等批量删除一律放过）、目标行刚收到过
+    // revokemsg。用户自己删消息、清空会话时没有对应的 revokemsg，不受影响；
+    // 查不到目标行时放过（宁可漏拦，不能把用户正常删除卡死）。
+    override fun allowDelete(
+        table: String,
+        whereClause: String?,
+        whereArgs: Array<String>?,
+    ): Boolean {
+        if (table != "message") return true
+        if (whereClause.isNullOrBlank()) return true
+        val clause = whereClause
+        if (!clause.contains("msgId", ignoreCase = true) &&
+            !clause.contains("msgSvrId", ignoreCase = true)
+        ) return true
+        prunePendingRecalls()
+        if (pendingRecallSvrIds.isEmpty()) return true
+
+        // 删除执行前行还在：用同一条 where 子句反查目标行，拿到它们的 msgSvrId 与会话。
+        val targets = runCatching {
+            val args = (whereArgs ?: emptyArray()) as Array<Any>
+            WeDatabaseApi.rawQuery(
+                "SELECT msgSvrId, talker FROM message WHERE $clause",
+                args
+            ).use { cursor ->
+                val svrIdIdx = cursor.getColumnIndex("msgSvrId")
+                val talkerIdx = cursor.getColumnIndex("talker")
+                if (svrIdIdx < 0 || talkerIdx < 0) return@use emptyList<Pair<Long, String>>()
+                val out = mutableListOf<Pair<Long, String>>()
+                while (cursor.moveToNext()) {
+                    val svrId = cursor.getLong(svrIdIdx)
+                    val talker = cursor.getString(talkerIdx).orEmpty()
+                    if (svrId != 0L) out += svrId to talker
+                }
+                out
+            }
+        }.getOrElse {
+            WeLogger.w(TAG, "recall delete pre-check failed: ${it.message}")
+            emptyList<Pair<Long, String>>()
+        }
+        val hit = targets.firstOrNull { (svrId, _) -> pendingRecallSvrIds.containsKey(svrId) }
+            ?: return true
+
+        // 拦下删除，并补上徽标标记（XML 路径一般已经记过，这里只补漏网的）。
+        val (svrId, talker) = hit
+        if (displayStyle != STYLE_LEGACY && talker.isNotEmpty()) {
+            val key = encodeKey(talker, svrId)
+            if (key !in recalledKeyCache) {
+                rememberRecalled(talker, svrId)
+                refreshBoundViews(talker, svrId)
+            }
+        }
+        WeLogger.i(TAG, "blocked recall delete (msgSvrId=$svrId, talker=$talker)")
+        return false
+    }
+
     private fun extractMsgId(whereClause: String?, whereArgs: Array<String>?): Long? {
         if (whereClause == null || whereArgs == null) return null
-        if (!whereClause.contains("msgId", ignoreCase = true)) return null
-        return whereArgs.firstOrNull()?.toLongOrNull()
+        val firstArg = whereArgs.firstOrNull()?.toLongOrNull() ?: return null
+        if (whereClause.contains("msgId", ignoreCase = true)) return firstArg
+        // 撤回改写也可能按 msgSvrId 定位行：旧实现只认 msgId，这里会直接返回 null，
+        // 整条 update 兜底就走不到还原。按 msgSvrId 反查出 msgId 再继续。
+        if (whereClause.contains("msgSvrId", ignoreCase = true)) {
+            return runCatching {
+                WeDatabaseApi.executeQuery(
+                    "SELECT msgId FROM message WHERE msgSvrId = ?",
+                    arrayOf<Any>(firstArg.toString())
+                ).firstOrNull()?.get("msgId")?.let { (it as? Number)?.toLong() }
+            }.getOrNull()
+        }
+        return null
     }
 
     private fun queryRawRow(msgId: Long): Map<String, Any?>? =
@@ -544,6 +657,57 @@ object AntiMessageRecall : ClickableFeature(), WeXmlParserApi.IAfterParseListene
         runCatching {
             WeLogger.i(TAG, "restoreRow: media exists=${java.io.File(path).exists()} path=$path")
         }
+    }
+
+    /** 记一条被撤回消息：进持久化列表并打上首次记录时间，随后按 500 条 / 7 天裁剪。 */
+    private fun rememberRecalled(talker: String, serverId: Long) =
+        rememberRecalledKey(encodeKey(talker, serverId))
+
+    private fun rememberRecalledKey(key: String) {
+        recalledKeyCache = recalledKeyCache + key
+        recalledAtCache[key] = System.currentTimeMillis()
+        pruneRecalledRecords(System.currentTimeMillis())
+        persistRecalledRecords()
+    }
+
+    private fun persistRecalledRecords() {
+        recalledRecords = recalledKeyCache
+        recalledAtRecords = recalledAtCache.map { (k, t) -> "$k$AT_SEPARATOR$t" }.toSet()
+    }
+
+    /** 丢掉超过 7 天的记录，再丢最旧的直到只剩 500 条；只改内存，写回由调用方做。 */
+    private fun pruneRecalledRecords(now: Long) {
+        val cutoff = now - RECALL_RECORD_TTL_MS
+        recalledAtCache.entries.removeIf { it.value < cutoff }
+        if (recalledAtCache.size > RECALL_RECORD_MAX) {
+            recalledAtCache.entries.sortedBy { it.value }
+                .take(recalledAtCache.size - RECALL_RECORD_MAX)
+                .forEach { recalledAtCache.remove(it.key) }
+        }
+        recalledKeyCache = recalledKeyCache intersect recalledAtCache.keys
+    }
+
+    private fun parseRecalledAt(records: Set<String>): Map<String, Long> {
+        val out = mutableMapOf<String, Long>()
+        for (entry in records) {
+            val i = entry.lastIndexOf(AT_SEPARATOR)
+            if (i <= 0) continue
+            val ts = entry.substring(i + 1).toLongOrNull() ?: continue
+            out[entry.substring(0, i)] = ts
+        }
+        return out
+    }
+
+    /** revokemsg 已到：记下被撤回消息，等它随后的 DELETE / update 到来时拦截。 */
+    private fun notePendingRecall(serverId: Long) {
+        if (serverId == 0L) return
+        pendingRecallSvrIds[serverId] = System.currentTimeMillis()
+        if (pendingRecallSvrIds.size > 500) prunePendingRecalls()
+    }
+
+    private fun prunePendingRecalls() {
+        val now = System.currentTimeMillis()
+        pendingRecallSvrIds.entries.removeIf { now - it.value > PENDING_RECALL_TTL_MS }
     }
 
     /** 撤回通知刚到、数据库还没被改写时, 把整行快照留给后面的数据库兜底还原用。 */
@@ -597,6 +761,9 @@ object AntiMessageRecall : ClickableFeature(), WeXmlParserApi.IAfterParseListene
             // 到这里才确定要拦：先阻止微信自己插提示，再缓存快照、按样式展示。
             result[TYPE_KEY] = null
             runCatching { cacheRawSnapshot(newMsgId) }
+            // 记下这条刚被撤回的消息：随后微信若直接 DELETE 原消息行（而不是
+            // update 改写），allowDelete 靠这条记录把它拦下来。
+            notePendingRecall(newMsgId)
 
             if (displayStyle == STYLE_LEGACY) {
                 // 同一条撤回可能同时走 XML 与 doRevokeMsg 两条路，提示只插一次。
@@ -613,8 +780,7 @@ object AntiMessageRecall : ClickableFeature(), WeXmlParserApi.IAfterParseListene
                 WeLogger.i(TAG, "xml path: legacy notice inserted (newMsgId=$newMsgId)")
             } else {
                 val key = encodeKey(msgInfo.talker, newMsgId)
-                recalledKeyCache = recalledKeyCache + key
-                recalledRecords = recalledKeyCache
+                rememberRecalled(msgInfo.talker, newMsgId)
                 WeLogger.i(TAG, "xml path: recorded revoke: $key")
                 refreshBoundViews(msgInfo.talker, newMsgId)
             }
@@ -935,8 +1101,12 @@ object AntiMessageRecall : ClickableFeature(), WeXmlParserApi.IAfterParseListene
         }
 
         if (newKeys.isNotEmpty()) {
+            // 批量记：先全部进缓存、裁剪一次再写回，避免每条都写两次 MMKV。
+            val now = System.currentTimeMillis()
             recalledKeyCache = recalledKeyCache + newKeys
-            recalledRecords = recalledKeyCache
+            newKeys.forEach { recalledAtCache[it] = now }
+            pruneRecalledRecords(now)
+            persistRecalledRecords()
         }
         return migrated to unmatched
     }

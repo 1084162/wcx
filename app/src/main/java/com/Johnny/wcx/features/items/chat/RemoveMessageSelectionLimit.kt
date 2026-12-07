@@ -23,6 +23,7 @@ import java.util.concurrent.CopyOnWriteArraySet
     description = "解除聊天界面消息多选至多只能选择 100 条的限制"
 )
 object RemoveMessageSelectionLimit : SwitchFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private const val SELECTION_LIMIT = 100
 

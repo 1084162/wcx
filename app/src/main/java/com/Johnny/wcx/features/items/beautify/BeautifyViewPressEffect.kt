@@ -10,6 +10,7 @@ import com.Johnny.wcx.features.core.SwitchFeature
 
 @Feature(name = "美化组件按下效果", categories = ["界面美化"], description = "将 View 的背景替换为 RippleDrawable (没写完)")
 object BeautifyViewPressEffect : SwitchFeature() {
+    override val defaultEnabled: Boolean = true
 
     override fun onEnable() {
         View::class.reflekt()

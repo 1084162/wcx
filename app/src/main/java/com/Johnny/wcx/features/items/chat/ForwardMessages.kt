@@ -32,7 +32,7 @@ import kotlinx.coroutines.withContext
 )
 object ForwardMessages : SwitchFeature(),
     WeChatMessageContextMenuApi.IMenuItemsProvider {
-    override val defaultEnabled: Boolean = true
+    override val defaultEnabled: Boolean = false
 
     private const val TAG = "ForwardMessages"
 

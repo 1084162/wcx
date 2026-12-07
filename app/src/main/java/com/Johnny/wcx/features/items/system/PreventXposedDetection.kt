@@ -13,6 +13,7 @@ import com.Johnny.wcx.utils.HostInfo
 
 @Feature(name = "禁止微信检测 Xposed", categories = ["系统与隐私"], description = "防止微信检测 Xposed 框架是否存在")
 object PreventXposedDetection : SwitchFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private val methodCheckStackTraceElements by dexMethod(allowFailure = true) {
         searchPackages("com.tencent.mm.app")

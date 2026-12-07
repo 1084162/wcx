@@ -63,6 +63,7 @@ import java.util.concurrent.atomic.AtomicBoolean
     description = "长按底部「微信」页签弹出未读会话列表，可点进去或一键全部已读"
 )
 object TabLongPressUnreadPanel : SwitchFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "TabLongPressUnreadPanel"
 

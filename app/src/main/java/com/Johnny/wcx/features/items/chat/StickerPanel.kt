@@ -40,6 +40,7 @@ import kotlin.io.path.writeBytes
     description = "长按表情按钮打开表情面板"
 )
 object StickerPanel : SwitchFeature() { // entry implementation in ChatFooterHooks
+    override val defaultEnabled: Boolean = true
 
     fun openPanel(anchor: View) {
         showStickerPanelSheet(

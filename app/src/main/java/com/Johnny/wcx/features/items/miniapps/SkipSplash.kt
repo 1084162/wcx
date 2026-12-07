@@ -9,6 +9,7 @@ import com.Johnny.wcx.utils.WeLogger
 
 @Feature(name = "跳过启动页面", categories = ["小程序"], description = "跳过小程序启动页面, 变相去广告 (实验性)")
 object SkipSplash : SwitchFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "SkipSplash"
 

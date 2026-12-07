@@ -15,6 +15,7 @@ import java.lang.reflect.Modifier
     description = "解除表情面板「添加的单个表情」分类的 999 个数量上限, 允许无限添加图片表情"
 )
 object UnlockCustomEmojiLimit : SwitchFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private val methodGetCustomEmojiMaxSize by dexMethod {
         matcher {

@@ -17,6 +17,7 @@ import kotlin.io.path.writeText
     description = "在 Native 层拦截 /proc/self/maps 扫描、链接库枚举、模块安装探测与反调试, 防止微信通过绕过 Java Hook 的方式检测本模块与 Hook 框架。需重启微信后生效 (实验性)"
 )
 object NativeAntiDetection : SwitchFeature() {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "NativeAntiDetection"
 

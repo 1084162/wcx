@@ -40,8 +40,6 @@ import androidx.compose.ui.unit.sp
 import com.Johnny.wcx.license.LicenseManager
 import com.Johnny.wcx.license.LiquidGlassCard
 import com.Johnny.wcx.license.LiquidGlassGate
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -49,16 +47,17 @@ import java.util.Locale
 /**
  * 呆萌定制卡密激活页。
  *
- * 全页液态玻璃：根容器挂 layerBackdrop（粉色渐变 + 装饰圆做折射底衬），
- * 状态卡与激活卡都是 LiquidGlassCard（drawBackdrop + vibrancy + blur + lens）。
- * Android 13+ 是 GPU 真折射，低版本自动退化为磨砂（库内判断，见 LiquidGlassUi）。
+ * 本页刻意不用液态玻璃：根容器不挂 layerBackdrop，两张卡片传 backdrop = null，
+ * 走 LiquidGlassCard 的磨砂回退分支（半透明底 + 描边，不做 blur / lens / RuntimeShader）。
+ * 原因：整页玻璃模糊在部分手机 GPU 上渲染会崩，导致激活页黑屏、跳回微信主页，
+ * 卡密输不进去；本页是付费入口，必须保证任何机器上都能渲染出来。
+ * 其他界面的液态玻璃保持原样（模块界面真折射、微信原生界面磨砂近似、主题覆盖规则不变）。
  *
- * 注意：本页不用 PageScaffold——它自带不透明底色，玻璃折射不到后面的内容。
+ * 注意：本页不用 PageScaffold——它自带不透明底色。
  */
 @Composable
 fun LicenseActivationScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val backdrop = rememberLayerBackdrop()
 
     var status by remember { mutableStateOf(LicenseManager.status(context)) }
     var lease by remember { mutableStateOf(LicenseManager.currentLease(context)) }
@@ -79,10 +78,9 @@ fun LicenseActivationScreen(onBack: () -> Unit) {
 
     Box(
         modifier = Modifier
-            .fillMaxSize()
-            .layerBackdrop(backdrop),
+            .fillMaxSize(),
     ) {
-        // 折射底衬：粉色渐变 + 两颗半透明装饰圆，玻璃卡片采样它们做折射。
+        // 粉色渐变底衬保留（纯色背景，不采样折射）。
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -139,7 +137,7 @@ fun LicenseActivationScreen(onBack: () -> Unit) {
             ) {
                 item {
                     LiquidGlassCard(
-                        backdrop = backdrop,
+                        backdrop = null,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(modifier = Modifier.padding(18.dp)) {
@@ -167,7 +165,7 @@ fun LicenseActivationScreen(onBack: () -> Unit) {
                 item {
                     Spacer(Modifier.height(14.dp))
                     LiquidGlassCard(
-                        backdrop = backdrop,
+                        backdrop = null,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(modifier = Modifier.padding(18.dp)) {

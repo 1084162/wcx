@@ -32,6 +32,7 @@ import java.util.WeakHashMap
     description = "聊天界面离最新消息超过一定距离时, 复用右下角「x条新消息」气泡显示「回到最新」, 点击一键回到最新消息"
 )
 object QuickBackToBottom : SwitchFeature(), IResolveDex {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "QuickBackToBottom"
 

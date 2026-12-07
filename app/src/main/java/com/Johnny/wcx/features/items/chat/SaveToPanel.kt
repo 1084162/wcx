@@ -32,6 +32,7 @@ import kotlin.io.path.name
     description = "在表情或语音消息菜单添加保存按钮, 可选择对应面板中的目标包",
 )
 object SaveToPanel : SwitchFeature(), WeChatMessageContextMenuApi.IMenuItemsProvider {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "SaveToPanel"
 

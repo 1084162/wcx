@@ -63,6 +63,7 @@ import java.util.WeakHashMap
     description = "输入框右侧「译」按钮（或长按发送）一键把输入内容翻译后替换\n翻译结果可撤销，引擎与目标语言沿用「消息翻译」设置"
 )
 object InputBarTranslate : SwitchFeature(), WeChatInputBarMenuApi.IActionItemsProvider {
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "InputBarTranslate"
 

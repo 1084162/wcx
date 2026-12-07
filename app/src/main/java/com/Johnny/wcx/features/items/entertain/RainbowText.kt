@@ -21,6 +21,7 @@ import java.util.WeakHashMap
     description = "让微信中的文字显示为动态彩虹渐变"
 )
 object RainbowText : SwitchFeature() {
+    override val defaultEnabled: Boolean = true
 
     private data class TextViewAnimationState(
         val matrix: Matrix,

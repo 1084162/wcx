@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
     description = "选择多个好友后一次性删除, 请求会自动间隔以规避服务器风控"
 )
 object BatchDeleteFriends : ClickableFeature() {
-    override val defaultEnabled: Boolean = true
+    override val defaultEnabled: Boolean = false
 
     private const val TAG = "BatchDeleteFriends"
 
