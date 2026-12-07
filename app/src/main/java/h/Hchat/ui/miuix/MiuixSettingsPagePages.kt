@@ -2448,23 +2448,14 @@ internal fun openMarkdownLink(context: Context, url: String) {
 
 }
 
-@Composable
 
-@Composable
 
-@Composable
 
-@Composable
 
-@Composable
 
-@Composable
 
-@Composable
 
-@Composable
 
-@Composable
 
 @Composable
 internal fun MemberTitleMiuixPage(
@@ -4563,15 +4554,10 @@ internal fun VariableInputRow(
     }
 }
 
-@Composable
 
-@Composable
 
-@Composable
 
-@Composable
 
-@Composable
 
 @Composable
 internal fun VariableChipRow(
@@ -5792,7 +5778,6 @@ internal fun BottomBarButton(text: String, modifier: Modifier, filled: Boolean, 
     )
 }
 
-@Composable
 
 internal const val MODULE_UPDATE_PREFS = "hchat_module_updates"
 internal const val MODULE_UPDATE_IGNORED_CODE = "ignored_version_code"
@@ -6117,7 +6102,6 @@ internal fun InfoRow(label: String, value: String, onClick: (() -> Unit)? = null
     }
 }
 
-@Composable
 
 internal fun openExternalLink(context: Context, url: String) {
     runCatching {

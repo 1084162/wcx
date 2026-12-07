@@ -1770,6 +1770,18 @@ internal fun Intent.preferSystemDocumentsUi(context: Context): Intent {
     return this
 }
 
+private fun redPacketReplyPickerTitle(replyMode: Int): String {
+    return when (replyMode) {
+        RedPacketRuleConfig.REPLY_IMAGE -> "选择图片"
+        RedPacketRuleConfig.REPLY_VOICE -> "选择语音文件"
+        RedPacketRuleConfig.REPLY_VIDEO -> "选择视频"
+        RedPacketRuleConfig.REPLY_EMOJI -> "选择表情文件"
+        RedPacketRuleConfig.REPLY_FILE -> "选择文件"
+        RedPacketRuleConfig.REPLY_FAVORITE -> "选择收藏"
+        else -> "选择文件"
+    }
+}
+
 internal object RedPacketReplyFilePickerBridge {
     private val hookedClasses = HashSet<Class<*>>()
     private var onPicked: ((List<String>) -> Unit)? = null
@@ -3977,7 +3989,6 @@ internal fun GroupMemberPickerRoute.depth(): Int = when (this) {
 }
 
 @OptIn(ExperimentalAnimationApi::class)
-@Composable
 internal fun <T> SettingsRouteTransition(
     targetState: T,
     modifier: Modifier = Modifier.fillMaxSize(),
@@ -4084,7 +4095,6 @@ internal fun MainNavigationBar(
     }
 }
 
-@Composable
 
 @Composable
 internal fun FeatureSettingsPage(
@@ -5629,9 +5639,7 @@ internal fun DisableHotUpdateMiuixPage(
     }
 }
 
-@Composable
 
-@Composable
 
 
 @Composable
@@ -9662,7 +9670,6 @@ internal fun CustomNotificationMiuixPage(
     }
 }
 
-@Composable
 
 @Composable
 internal fun AutoMessageForwardMiuixPage(
@@ -10335,42 +10342,26 @@ internal fun autoMessageForwardTypeOptions(): List<Triple<String, String, String
 }
 }
 
-@Composable
-
-@Composable
-
-@Composable
-
-@Composable
-
-@Composable
-
-@Composable
-
-@Composable
-
-
-@Composable
 
 
 
 
-        .filter { it.isNotEmpty() }
-        .distinct()
-
-@Composable
-
-@Composable
-
-@Composable
-
-@Composable
 
 
 
 
-internal fun isAutoReplyGroupId(value: String): Boolean =
-    value.endsWith("@chatroom") || value.endsWith("@im.chatroom")
+
+
+
+
+
+
+
+
+
+
+
+
 
 internal fun conversationRuleCategoryForId(value: String): ConversationRuleCategory {
     val normalized = value.trim().lowercase(Locale.US)
@@ -11781,6 +11772,4 @@ internal enum class ZombieCheckSelection {
 internal data class ZombieCheckDeleteTarget(val wxid: String, val name: String)
 
 
-@Composable
 
-@Composable
