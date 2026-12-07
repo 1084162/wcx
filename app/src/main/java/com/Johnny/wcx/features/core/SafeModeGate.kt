@@ -19,5 +19,5 @@ object SafeModeGate {
 
     var isEnabled: Boolean
         get() = WePrefs.getBoolOrDef(KEY, false)
-        set(value) = WePrefs.putBool(KEY, value)
+        set(value) { WePrefs.putBool(KEY, value) }
 }
