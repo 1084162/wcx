@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import com.Johnny.wcx.utils.WeLogger
 import com.Johnny.wcx.utils.android.isDarkMode
 import java.util.Collections
+import java.util.WeakHashMap
 
 /**
  * 微信原生界面（View 体系）的液态玻璃近似效果。
