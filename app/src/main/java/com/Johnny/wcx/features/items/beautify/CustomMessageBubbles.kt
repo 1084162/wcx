@@ -58,6 +58,8 @@ import com.Johnny.wcx.features.api.ui.WeChatMessageViewApi
 import com.Johnny.wcx.features.core.ClickableFeature
 import com.Johnny.wcx.features.core.Feature
 import com.Johnny.wcx.features.items.beautify.CustomMessageBubbles.ICON_TINT_TAG
+import com.Johnny.wcx.license.LiquidGlassGate
+import com.Johnny.wcx.license.LiquidGlassViews
 import com.Johnny.wcx.preferences.WePrefs.Companion.prefOption
 import com.Johnny.wcx.ui.content.AlertDialogContent
 import com.Johnny.wcx.ui.content.Button
@@ -275,6 +277,10 @@ object CustomMessageBubbles : ClickableFeature(), WeChatMessageViewApi.ICreateVi
         if (bitmap == null) {
             if (color != 0) {
                 bubbleView.background?.mutate()?.setTint(color)
+            } else if (LiquidGlassGate.isActive(context)) {
+                // 液态玻璃（默认开启，激活 + 默认主题时）：用户没配自定义气泡
+                // 颜色/图片时，气泡上磨砂玻璃背景；配了自定义气泡则自定义优先。
+                bubbleView.background = LiquidGlassViews.glassBubbleBackground(context, isSelfSender)
             }
             return
         }

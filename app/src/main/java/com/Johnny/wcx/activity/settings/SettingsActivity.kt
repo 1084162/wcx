@@ -184,6 +184,7 @@ internal sealed interface SettingsNavTarget {
     data object Main : SettingsNavTarget
     data class Category(val name: String) : SettingsNavTarget
     data object License : SettingsNavTarget
+    data object LicenseActivation : SettingsNavTarget
     data object Acknowledgements : SettingsNavTarget
     data object HiddenContactsDiagnostics : SettingsNavTarget
     data object ModuleHealth : SettingsNavTarget
@@ -243,6 +244,7 @@ private fun SettingsRoot(onFinish: () -> Unit) {
                 onOpenCategory = { push(SettingsNavTarget.Category(it)) },
                 onOpenAi = { push(SettingsNavTarget.Ai) },
                 onOpenLicense = { push(SettingsNavTarget.License) },
+                onOpenLicenseActivation = { push(SettingsNavTarget.LicenseActivation) },
                 onOpenAcknowledgements = { push(SettingsNavTarget.Acknowledgements) },
                 onOpenModuleHealth = { push(SettingsNavTarget.ModuleHealth) },
                 onOpenLogs = { push(SettingsNavTarget.Logs) },
@@ -261,6 +263,10 @@ private fun SettingsRoot(onFinish: () -> Unit) {
             )
 
             SettingsNavTarget.License -> LicenseScreen(
+                onBack = pop,
+            )
+
+            SettingsNavTarget.LicenseActivation -> LicenseActivationScreen(
                 onBack = pop,
             )
 
@@ -284,6 +290,7 @@ private fun SettingsRoot(onFinish: () -> Unit) {
             SettingsNavTarget.Settings -> SettingsPager(
                 onOpenAi = { push(SettingsNavTarget.Ai) },
                 onOpenLicense = { push(SettingsNavTarget.License) },
+                onOpenLicenseActivation = { push(SettingsNavTarget.LicenseActivation) },
                 onOpenAcknowledgements = { push(SettingsNavTarget.Acknowledgements) },
                 onBack = pop,
             )
@@ -296,6 +303,7 @@ private fun MainPagerScreen(
     onOpenCategory: (String) -> Unit,
     onOpenAi: () -> Unit,
     onOpenLicense: () -> Unit,
+    onOpenLicenseActivation: () -> Unit,
     onOpenAcknowledgements: () -> Unit,
     onOpenModuleHealth: () -> Unit,
     onOpenLogs: () -> Unit,
@@ -357,6 +365,7 @@ private fun MainPagerScreen(
                     },
                     onOpenLogs = onOpenLogs,
                     onOpenSettings = onOpenSettings,
+                    onOpenLicenseActivation = onOpenLicenseActivation,
                     onOpenScript = { h.Hchat.ui.miuix.MiuixSettingsPage.showScriptPlugin(context) },
                 )
             } else {
@@ -377,6 +386,7 @@ private fun MainPagerScreen(
                             },
                             onOpenLogs = { scope.launch { pagerState.animateScrollToPage(2) } },
                             onOpenSettings = { scope.launch { pagerState.animateScrollToPage(3) } },
+                            onOpenLicenseActivation = onOpenLicenseActivation,
                             onOpenScript = { h.Hchat.ui.miuix.MiuixSettingsPage.showScriptPlugin(context) },
                         )
                         1 -> FeaturesPager(onOpenCategory = onOpenCategory)
@@ -384,7 +394,9 @@ private fun MainPagerScreen(
                         else -> SettingsPager(
                             onOpenAi = onOpenAi,
                             onOpenLicense = onOpenLicense,
+                            onOpenLicenseActivation = onOpenLicenseActivation,
                             onOpenAcknowledgements = onOpenAcknowledgements,
+                            backdrop = backdrop,
                         )
                     }
                 }

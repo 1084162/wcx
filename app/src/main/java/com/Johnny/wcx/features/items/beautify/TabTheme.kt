@@ -49,6 +49,8 @@ import com.Johnny.wcx.activity.TransparentActivity
 import com.Johnny.wcx.features.api.ui.WeMainActivityBeautifyApi
 import com.Johnny.wcx.features.core.ClickableFeature
 import com.Johnny.wcx.features.core.Feature
+import com.Johnny.wcx.license.LiquidGlassGate
+import com.Johnny.wcx.license.LiquidGlassViews
 import com.Johnny.wcx.preferences.WePrefs
 import com.Johnny.wcx.preferences.WePrefs.Companion.prefOption
 import com.Johnny.wcx.ui.content.AlertDialogContent
@@ -242,6 +244,13 @@ object TabTheme : ClickableFeature() {
 
                 runCatching { makeTopBarsTransparent(decor) }
                 installBarBackgroundGuard()
+                // 液态玻璃（默认开启，激活 + 默认主题时）：尽力给底部 Tab 栏上磨砂
+                // 玻璃背景。按类名/贴底位置启发式定位，定位不到就什么都不做。
+                runCatching {
+                    if (LiquidGlassGate.isActive(decor.context)) {
+                        LiquidGlassViews.applyBottomBarGlass(decor)
+                    }
+                }
 
                 // 微信在恢复界面时会重建/重设标题栏，这里每次宿主回到前台都重新抠一遍，
                 // 配合上面的 setBackground* 拦截，保证「进出聊天页/通讯录/下拉小程序」之后不再变白。
@@ -342,6 +351,9 @@ object TabTheme : ClickableFeature() {
                     runCatching {
                         val root = activity.window?.decorView as? ViewGroup
                         if (root != null) makeTopBarsTransparent(root)
+                        if (root != null && LiquidGlassGate.isActive(root.context)) {
+                            LiquidGlassViews.applyBottomBarGlass(root)
+                        }
                     }
                 }
 

@@ -137,6 +137,14 @@ object Themes : ClickableFeature(), IResolveDex {
 
     private var currentThemeId by prefOption(KEY_CURRENT_THEME, DEFAULT_THEME_ID)
 
+    /**
+     * 当前是否为默认（「无」）主题。液态玻璃仅在默认主题下生效：
+     * 买家应用了主题商城的主题后玻璃让位，切回默认主题后恢复。
+     * 读不到配置时按默认主题处理（玻璃是否生效仍由卡密门禁决定）。
+     */
+    fun isDefaultTheme(): Boolean =
+        runCatching { currentThemeId == DEFAULT_THEME_ID }.getOrDefault(true)
+
     // ------------------------------------------------------------------
     // cherrywechat 使用的 view tag 常量
     // ------------------------------------------------------------------

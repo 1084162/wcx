@@ -23,6 +23,8 @@ import com.Johnny.wcx.features.api.core.WeConversationApi
 import com.Johnny.wcx.features.api.ui.WeConversationListViewApi
 import com.Johnny.wcx.features.core.ClickableFeature
 import com.Johnny.wcx.features.core.Feature
+import com.Johnny.wcx.license.LiquidGlassGate
+import com.Johnny.wcx.license.LiquidGlassViews
 
 import com.Johnny.wcx.preferences.WePrefs.Companion.prefOption
 import com.Johnny.wcx.ui.content.AlertDialogContent
@@ -223,6 +225,13 @@ object BeautifyConversationList : ClickableFeature() {
         val preset = selectedPreset
         if (preset == ConversationListPreset.NO_LAYOUT) {
             WeConversationListViewApi.setRowDividerHidden(this, row, false)
+            // 液态玻璃（默认开启，激活 + 默认主题时）：用户没选卡片预设时，
+            // 会话行上磨砂玻璃背景；选了预设则预设优先。
+            if (LiquidGlassGate.isActive(row.context)) {
+                val glass = LiquidGlassViews.glassRowBackground(row.context, 14f)
+                state.moduleBackground = glass
+                row.background = glass
+            }
             return
         }
 

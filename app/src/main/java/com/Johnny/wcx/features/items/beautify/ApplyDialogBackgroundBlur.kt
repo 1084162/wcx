@@ -22,6 +22,7 @@ import com.Johnny.wcx.dexkit.abc.IResolveDex
 import com.Johnny.wcx.dexkit.dsl.dexClass
 import com.Johnny.wcx.features.core.ClickableFeature
 import com.Johnny.wcx.features.core.Feature
+import com.Johnny.wcx.license.LiquidGlassGate
 import com.Johnny.wcx.preferences.WePrefs
 import com.Johnny.wcx.ui.content.AlertDialogContent
 import com.Johnny.wcx.ui.content.Button
@@ -103,7 +104,13 @@ object ApplyDialogBackgroundBlur : ClickableFeature(), IResolveDex {
             }
 
             addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-            attributes.blurBehindRadius = WePrefs.getIntOrDef(KEY_BLUR_RADIUS, DEFAULT_BLUR_RADIUS)
+            // 液态玻璃激活时（激活 + 默认主题）模糊半径至少 24，弹窗背后更通透。
+            val configuredRadius = WePrefs.getIntOrDef(KEY_BLUR_RADIUS, DEFAULT_BLUR_RADIUS)
+            attributes.blurBehindRadius = if (LiquidGlassGate.isActive(window.context)) {
+                maxOf(configuredRadius, 24)
+            } else {
+                configuredRadius
+            }
         }
     }
 

@@ -5,6 +5,7 @@ import h.Hchat.hooks.items.settings.SettingsFeature
 import h.Hchat.hooks.items.conversationgroup.ConversationGroupHomeProjection
 import h.Hchat.preferences.TermsGate
 import h.Hchat.utils.HLog
+import com.Johnny.wcx.license.LicenseManager
 import java.util.Collections
 
 /**
@@ -27,6 +28,15 @@ class FeatureManager {
 
     fun installAll(context: FeatureContext) {
         val termsAccepted = TermsGate.isAccepted(context.configStore())
+        // 呆萌定制门禁总开关（Hchat 侧）：未激活 / 过期时不注册任何功能挂钩，
+        // 只保留设置入口（SettingsFeature），让用户还能进设置页打开卡密激活。
+        // 注意：WCX 正式加载链不走这里（走 FeaturesLoader），这里是上游
+        // Hchat 入口的兜底门禁，两处语义保持一致。
+        val licensed = runCatching { LicenseManager.isLicensed(context.hostContext()) }
+            .getOrDefault(false)
+        if (!licensed) {
+            HLog.e("$TAG 未激活或已过期：跳过除设置入口外的全部功能安装")
+        }
         val initializedFeatures = ArrayList<Feature>()
         for (feature in features) {
             val displayName = safeName(feature)
@@ -43,6 +53,9 @@ class FeatureManager {
 
         for (feature in initializedFeatures) {
             val displayName = safeName(feature)
+            if (!licensed && feature.featureId() != SettingsFeature.ID) {
+                continue
+            }
             try {
                 if (!feature.isEnabled(context)) {
                     continue

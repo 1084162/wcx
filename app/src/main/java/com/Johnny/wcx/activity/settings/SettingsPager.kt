@@ -79,6 +79,7 @@ import com.composables.icons.materialsymbols.outlined.License
 import com.composables.icons.materialsymbols.outlined.Lightbulb_2
 import com.composables.icons.materialsymbols.outlined.Notifications
 import com.composables.icons.materialsymbols.outlined.Palette
+import com.composables.icons.materialsymbols.outlined.Payments
 import com.composables.icons.materialsymbols.outlined.Public
 import com.composables.icons.materialsymbols.outlined.Rule_settings
 import com.composables.icons.materialsymbols.outlined.Search
@@ -100,6 +101,8 @@ import com.Johnny.wcx.constants.PackageNames
 import com.Johnny.wcx.constants.Preferences
 import com.Johnny.wcx.features.api.core.WeApi
 import com.Johnny.wcx.features.items.debug.ResetDexCache
+import com.Johnny.wcx.license.LicenseManager
+import com.Johnny.wcx.license.LiquidGlassCard
 import com.Johnny.wcx.preferences.WePrefs
 import kotlin.io.path.writeText
 import kotlin.io.path.readText
@@ -152,6 +155,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -169,8 +173,11 @@ import com.Johnny.wcx.ui.style.fxReveal
 fun SettingsPager(
     onOpenAi: () -> Unit = {},
     onOpenLicense: () -> Unit,
+    onOpenLicenseActivation: () -> Unit = {},
     onOpenAcknowledgements: () -> Unit,
     onBack: (() -> Unit)? = null,
+    /** 四 Tab 模式下由 MainPagerScreen 传入共享 backdrop，玻璃卡才能采样折射；子页面进入时为 null，退化为磨砂。 */
+    backdrop: Backdrop? = null,
 ) {
     val context = LocalComponentActivity.current
 
@@ -198,6 +205,64 @@ fun SettingsPager(
         item {
             Spacer(Modifier.height(12.dp))
             ProfileCard()
+        }
+
+        // 卡密激活（液态玻璃卡）：激活后功能与玻璃才生效；点进激活页。
+        item {
+            Spacer(Modifier.height(12.dp))
+            val licenseStatus = remember { LicenseManager.status(context) }
+            LiquidGlassCard(
+                backdrop = backdrop,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onOpenLicenseActivation),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFFE75480).copy(alpha = 0.85f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = MaterialSymbols.Outlined.Payments,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "卡密激活",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = WxPalette.textPrimary(),
+                        )
+                        Text(
+                            text = when (licenseStatus) {
+                                LicenseManager.Status.ACTIVE,
+                                LicenseManager.Status.GRACE -> "已激活，液态玻璃已开启"
+                                LicenseManager.Status.EXPIRED -> "已过期，点此续费"
+                                else -> "未激活，点此输入卡密激活"
+                            },
+                            fontSize = 12.sp,
+                            color = WxPalette.textSecondary(),
+                        )
+                    }
+                    Text(
+                        text = "›",
+                        fontSize = 20.sp,
+                        color = WxPalette.textSecondary(),
+                    )
+                }
+            }
         }
 
         // 界面

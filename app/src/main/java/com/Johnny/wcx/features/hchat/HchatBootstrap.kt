@@ -10,6 +10,7 @@ import h.Hchat.event.EventBus
 import h.Hchat.hooks.core.DexInstallScheduler
 import h.Hchat.hooks.core.Feature
 import h.Hchat.hooks.core.FeatureContext
+import com.Johnny.wcx.license.LicenseManager
 import h.Hchat.hooks.api.core.WechatApiFeature
 import h.Hchat.hooks.items.groupleave.GroupLeaveMonitorFeature
 import h.Hchat.hooks.items.payment.core.AutoRedPacketFeature
@@ -47,6 +48,11 @@ object HchatBootstrap {
     fun install(hostContext: Context) {
         if (!android.os.Process.is64Bit()) {
             WeLogger.i(TAG, "32 位进程，跳过 Hchat 脚本子系统引导")
+            return
+        }
+        // 呆萌定制门禁：脚本插件属于付费功能，未激活 / 过期时不引导。
+        if (!runCatching { LicenseManager.isLicensed(hostContext) }.getOrDefault(false)) {
+            WeLogger.i(TAG, "license gate: 未激活，跳过 Hchat 脚本子系统引导")
             return
         }
         Thread({

@@ -10,6 +10,7 @@ import com.Johnny.wcx.constants.PackageNames
 import com.Johnny.wcx.constants.Preferences
 import com.Johnny.wcx.dexkit.cache.DexCacheManager
 import com.Johnny.wcx.features.core.FeaturesLoader
+import com.Johnny.wcx.license.LicenseManager
 import com.Johnny.wcx.dynamic.LocalAdaptationEngine
 import com.Johnny.wcx.dynamic.SelfHealingMonitor
 import com.Johnny.wcx.loader.utils.ActivityProxy
@@ -100,6 +101,9 @@ object WeLauncher {
         runCatching {
             FeaturesLoader.loadFeatures()
         }.onFailure { WeLogger.e(TAG, "failed to load hooks", it) }
+
+        // 卡密过期降级提示：只在「曾经激活、现已超期」时弹 Toast，未激活不打扰。
+        runCatching { LicenseManager.notifyIfExpired(context) }
 
         // Hchat 脚本子系统（可插拔）：独立后台引导，失败不影响 WCX 既有功能。
         // 移除本调用即完全下线脚本子系统。

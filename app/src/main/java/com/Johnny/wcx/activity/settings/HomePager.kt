@@ -57,6 +57,7 @@ import com.composables.icons.materialsymbols.outlined.Apps
 import com.composables.icons.materialsymbols.outlined.Bolt
 import com.composables.icons.materialsymbols.outlined.Check_circle
 import com.composables.icons.materialsymbols.outlined.Phone_android
+import com.composables.icons.materialsymbols.outlined.Payments
 import com.composables.icons.materialsymbols.outlined.Smartphone
 import com.composables.icons.materialsymbols.outlined.Sports_esports
 import com.Johnny.wcx.BuildConfig
@@ -78,6 +79,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.foundation.border
 import com.Johnny.wcx.features.core.BaseFeature
+import com.Johnny.wcx.license.LicenseManager
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -245,6 +247,7 @@ fun HomePager(
     onOpenLogs: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onOpenScript: () -> Unit = {},
+    onOpenLicenseActivation: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val allItems = VisibleHookItems
@@ -490,6 +493,19 @@ fun HomePager(
                         modifier = Modifier.weight(1f),
                     )
                 }
+                // 卡密激活：未激活/过期时最显眼的入口（激活后功能与液态玻璃才生效）。
+                QuickTile(
+                    icon = MaterialSymbols.Outlined.Payments,
+                    title = "卡密激活",
+                    subtitle = when (remember { LicenseManager.status(context) }) {
+                        LicenseManager.Status.ACTIVE, LicenseManager.Status.GRACE -> "已激活"
+                        LicenseManager.Status.EXPIRED -> "已过期 · 点此续费"
+                        else -> "未激活 · 点此激活"
+                    },
+                    tint = Color(0xFFE75480),
+                    onClick = onOpenLicenseActivation,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
         if (singlePageMode) {

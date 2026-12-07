@@ -5,8 +5,10 @@ import com.Johnny.wcx.constants.Preferences
 import com.Johnny.wcx.dexkit.abc.IResolveDex
 import com.Johnny.wcx.dexkit.cache.DexCacheManager
 import com.Johnny.wcx.features.api.ui.WeSettingsInjector
+import com.Johnny.wcx.license.LicenseManager
 import com.Johnny.wcx.ui.content.DexResolver
 import com.Johnny.wcx.ui.utils.showComposeDialog
+import com.Johnny.wcx.utils.HostInfo
 import com.Johnny.wcx.utils.TargetProcesses
 import com.Johnny.wcx.utils.VersionCompat
 import com.Johnny.wcx.utils.WeLogger
@@ -44,6 +46,14 @@ object FeaturesLoader {
             handleBrokenItems(allBrokenItems)
 
         val startedFeatures = mutableListOf<BaseFeature>()
+        // 呆萌定制门禁总开关（WCX 正式加载链的唯一集中点）：未激活 / 过期时
+        // 不启动任何功能挂钩，只保留设置入口（WeSettingsInjector），让用户
+        // 还能进设置页打开卡密激活。激活后需重启微信生效。
+        val licensed = runCatching { LicenseManager.isLicensed(HostInfo.application) }
+            .getOrDefault(false)
+        if (!licensed) {
+            WeLogger.i(TAG, "license gate: 未激活或已过期，只保留设置入口")
+        }
         val elapsed = measureTime {
             allFeatures.forEach { feature ->
                 val isBroken = feature is IResolveDex && allBrokenItems.contains(feature)
@@ -58,6 +68,11 @@ object FeaturesLoader {
 
                 if (isBroken && feature !is WeSettingsInjector) {
                     WeLogger.w(TAG, "skipping ${feature.name} — incomplete cache, awaiting re-resolution")
+                    return@forEach
+                }
+
+                if (!licensed && feature !is WeSettingsInjector) {
+                    WeLogger.i(TAG, "skipping ${feature.name} — 未激活，卡密门禁")
                     return@forEach
                 }
 
