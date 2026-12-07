@@ -12,10 +12,6 @@ import h.Hchat.hooks.core.Feature
 import h.Hchat.hooks.core.FeatureContext
 import com.Johnny.wcx.license.LicenseManager
 import h.Hchat.hooks.api.core.WechatApiFeature
-import h.Hchat.hooks.items.groupleave.GroupLeaveMonitorFeature
-import h.Hchat.hooks.items.payment.core.AutoRedPacketFeature
-import h.Hchat.hooks.items.grouprename.GroupRenameMonitorFeature
-import h.Hchat.hooks.items.script.ScriptPluginFeature
 import h.Hchat.loader.utils.NativeLibraryLoader
 import h.Hchat.preferences.ConfigStore
 import h.Hchat.ui.UIRegistry
@@ -111,15 +107,11 @@ object HchatBootstrap {
                         // 它自己的开关在设置页里（GroupLeaveMonitorSettings.KEY_ENABLE，默认关），
                         // 这里只负责把 Feature 装上，不改变默认行为。
                         // GroupRenameMonitorFeature = 群名称变更监控（同上，默认关）。
+                        // 安全版：只装微信公共 API（无脚本、无监控、无抢红包）。
+                        // 自动抢红包、进退群监控、群改名监控、脚本插件均已移除注册；
+                        // 且 WeLauncher 已不再调用本引导，整个子系统处于下线状态。
                         val features = listOf(
                             WechatApiFeature(),
-                            ScriptPluginFeature(),
-                            GroupLeaveMonitorFeature(),
-                            GroupRenameMonitorFeature(),
-                            // 自动抢红包（模板引擎）：设置页即 h/Hchat 的 RedPacketMiuixPage
-                            //（多模板/按群绑定/关键词/避让时段/通知/祝福/自动回复），
-                            // 引擎开关由模板页「自动抢红包」控制（hb_auto_enable，默认关）。
-                            AutoRedPacketFeature(),
                         )
                         val initialized = ArrayList<Feature>(features.size)
                         for (feature in features) {

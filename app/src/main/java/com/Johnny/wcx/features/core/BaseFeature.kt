@@ -37,15 +37,6 @@ abstract class BaseFeature {
         get() = null
 
     /**
-     * 是否碰网络：发服务器请求、改上报字段、改上传参数、调支付/钱包接口都算。
-     *
-     * 只读本地（纯外观、防撤回、消息时间、本地算的已读数等）一律 false。
-     * 标记为 true 的功能在安全模式开启时不启动（见 [SafeModeGate] 与 [enable]），
-     * 审计结论以各功能文件头的注释为准。
-     */
-    open val isNetworkTouching: Boolean = false
-
-    /**
      * 当前微信版本是否 ≥ major.minor.patch。
      *
      * 「微信从某版起整体移除了本功能依赖的实现」这类判断必须按版本号来：这类功能在 UI 上

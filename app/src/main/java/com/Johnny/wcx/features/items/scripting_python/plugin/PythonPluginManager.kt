@@ -4,7 +4,6 @@ package com.Johnny.wcx.features.items.scripting_python.plugin
 
 import kotlin.io.path.isSymbolicLink
 import com.Johnny.wcx.BuildConfig
-import com.Johnny.wcx.features.items.scripting_python.PythonScriptingFeature
 import com.Johnny.wcx.features.items.scripting_python.runtime.PythonRuntimeLimits
 import com.Johnny.wcx.features.items.scripting_python.runtime.PythonRuntimeLoader
 import com.Johnny.wcx.features.items.scripting_python.runtime.PythonRuntimeMissingException
@@ -113,7 +112,8 @@ object PythonPluginManager {
         mutableRecords.update { records ->
             records + (pluginId to records.getValue(pluginId).copy(desiredEnabled = enabled))
         }
-        if (enabled && PythonScriptingFeature.isActive) activate(pluginId) else deactivate(pluginId)
+        // 安全版：Python 脚本引擎已移除，永不激活插件。
+        deactivate(pluginId)
     }
 
     fun activate(pluginId: String) = synchronized(lifecycleLocks.computeIfAbsent(pluginId) { Any() }) {

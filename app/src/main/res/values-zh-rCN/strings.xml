@@ -367,8 +367,6 @@
     <string name="settings_color_spec_unsupported">当前调色板样式仅支持 Material 3 (2021)</string>
     <string name="settings_apply_to_wechat_title">同时对微信生效</string>
     <string name="settings_apply_to_wechat_summary">将自定义配色应用到微信本身</string>
-    <string name="settings_safe_mode_title">安全模式</string>
-    <string name="settings_safe_mode_summary">在不稳定环境中保守加载模块能力</string>
     <string name="action_reset">重置</string>
     <string name="action_clear">清除</string>
     <string name="update_checking">正在检查更新…</string>
@@ -775,8 +773,6 @@
     <string name="feature_image_rotation_description">让微信中的图片持续旋转</string>
     <string name="feature_rainbow_text_name">彩虹文本</string>
     <string name="feature_rainbow_text_description">让微信中的文字显示为动态彩虹渐变</string>
-    <string name="feature_troll_ban_name">防止封号</string>
-    <string name="feature_troll_ban_description">你 被 骗 了</string>
     <string name="feature_kill_host_process_name">强行停止</string>
     <string name="feature_kill_host_process_description">在首页右上角菜单添加「强行停止」选项</string>
     <string name="feature_mark_all_as_read_name">清空未读</string>

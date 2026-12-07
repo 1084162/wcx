@@ -5,8 +5,6 @@ import android.os.Process
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.outlined.Code
-import com.Johnny.wcx.features.items.scripting_python.PythonScriptingFeature
-import com.Johnny.wcx.features.items.scripting_python.plugin.PythonPluginManager
 import com.Johnny.wcx.utils.fs.KnownPaths
 import java.io.File
 import kotlin.io.path.div
@@ -123,8 +121,8 @@ object PythonRuntimePack : ExtensionPack {
         !baseDir.exists()
     }
 
+    // 安全版：Python 脚本引擎已移除，运行时装好也不激活任何插件。
     override fun onInstalled() {
-        if (PythonScriptingFeature.isActive) PythonPluginManager.activateDesired()
     }
 
     fun sweepUnusedVersions() = synchronized(lifecycleLock) { sweepUnusedVersionsLocked() }

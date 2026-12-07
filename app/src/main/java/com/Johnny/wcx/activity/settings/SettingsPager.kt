@@ -171,7 +171,6 @@ import com.Johnny.wcx.ui.style.fxReveal
 
 @Composable
 fun SettingsPager(
-    onOpenAi: () -> Unit = {},
     onOpenLicense: () -> Unit,
     onOpenLicenseActivation: () -> Unit = {},
     onOpenAcknowledgements: () -> Unit,
@@ -273,22 +272,6 @@ fun SettingsPager(
                 modifier = Modifier.fillMaxWidth().fxReveal(0),
             ) {
                 ThemeSection()
-            }
-        }
-
-        // 实验室
-        item {
-            MiuixSmallTitle(text = "实验室", modifier = Modifier.padding(top = 12.dp))
-            SoftCard(
-                contentPadding = 0,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                PrefArrow(
-                    title = "AI 助手",
-                    summary = "好友档案 · 智能建议 · 自动回复 · 群聊总结",
-                    icon = MaterialSymbols.Outlined.Article,
-                    onClick = onOpenAi,
-                )
             }
         }
 

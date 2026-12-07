@@ -162,7 +162,7 @@ object HideHomeScreenSwipeDownPage : SwitchFeature() {
     private fun shouldBlock(act: Activity, downY: Float): Boolean {
         return try {
             // 只在微信首页 Tab（会话列表）拦截：通讯录/发现/我等 Tab 的手势完全放行
-            if (!HomeSidePanelFeature.isHomePageActive(act)) return false
+            if (!isHomePageActive(act)) return false
             val list = findConversationList(act.window?.decorView)
             if (list != null) {
                 if (list is AbsListView) {
@@ -194,6 +194,20 @@ object HideHomeScreenSwipeDownPage : SwitchFeature() {
             c = (c as? android.content.ContextWrapper)?.baseContext
         }
         return null
+    }
+
+    /**
+     * 是否在微信首页 Tab：Activity 是 LauncherUI，且会话列表可见。
+     * （原属已删除的侧边栏功能，此处只留核心判定，不含诊断与 Fragment 细分。）
+     */
+    private fun isHomePageActive(act: Activity): Boolean {
+        if (act.isFinishing) return false
+        if (act.javaClass.name != "com.tencent.mm.ui.LauncherUI") return false
+        val list = findConversationList(act.window?.decorView) ?: return false
+        if (!list.javaClass.name.contains("ConversationListView")) return false
+        if (!list.isShown) return false
+        val r = android.graphics.Rect()
+        return list.getGlobalVisibleRect(r) && r.width() > 80 && r.height() > 80
     }
 
     /** 首页会话列表是否在顶部。 */

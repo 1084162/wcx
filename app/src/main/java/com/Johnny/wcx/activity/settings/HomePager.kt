@@ -246,7 +246,6 @@ fun HomePager(
     onToggleSinglePage: (Boolean) -> Unit = {},
     onOpenLogs: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
-    onOpenScript: () -> Unit = {},
     onOpenLicenseActivation: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -473,14 +472,6 @@ fun HomePager(
                     subtitle = "体检 · 定位失效功能",
                     tint = Color(0xFF12D18E),
                     onClick = onOpenModuleHealth,
-                    modifier = Modifier.weight(1f),
-                )
-                QuickTile(
-                    icon = MaterialSymbols.Outlined.Sports_esports,
-                    title = "脚本插件",
-                    subtitle = "本地插件 · 在线市场",
-                    tint = Color(0xFF00C2A8),
-                    onClick = onOpenScript,
                     modifier = Modifier.weight(1f),
                 )
                 if (singlePageMode) {

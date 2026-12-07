@@ -1,6 +1,5 @@
 package com.Johnny.wcx.activity.settings
 
-import com.Johnny.wcx.activity.settings.ai.AiPager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
@@ -85,7 +84,6 @@ import com.composables.icons.materialsymbols.outlinedfilled.Settings
 import com.composables.icons.materialsymbols.outlinedfilled.Tune
 import com.Johnny.wcx.features.core.BaseFeature
 import com.Johnny.wcx.features.core.ClickableFeature
-import com.Johnny.wcx.features.core.SafeModeGate
 import com.Johnny.wcx.features.core.SwitchFeature
 import com.Johnny.wcx.preferences.WePrefs
 import com.Johnny.wcx.ui.content.FloatingBottomBar
@@ -191,7 +189,6 @@ internal sealed interface SettingsNavTarget {
     data object ModuleHealth : SettingsNavTarget
     data object Logs : SettingsNavTarget
     data object Settings : SettingsNavTarget
-    data object Ai : SettingsNavTarget
 }
 
 /**
@@ -243,7 +240,6 @@ private fun SettingsRoot(onFinish: () -> Unit) {
         when (screen) {
             SettingsNavTarget.Main -> MainPagerScreen(
                 onOpenCategory = { push(SettingsNavTarget.Category(it)) },
-                onOpenAi = { push(SettingsNavTarget.Ai) },
                 onOpenLicense = { push(SettingsNavTarget.License) },
                 onOpenLicenseActivation = { push(SettingsNavTarget.LicenseActivation) },
                 onOpenAcknowledgements = { push(SettingsNavTarget.Acknowledgements) },
@@ -287,9 +283,7 @@ private fun SettingsRoot(onFinish: () -> Unit) {
             // 单页模式没有 pager，日志/设置通过子页面进入，返回即回到单页主页
             SettingsNavTarget.Logs -> LogsScreen(onBack = pop)
 
-            SettingsNavTarget.Ai -> AiPager(onBack = pop)
             SettingsNavTarget.Settings -> SettingsPager(
-                onOpenAi = { push(SettingsNavTarget.Ai) },
                 onOpenLicense = { push(SettingsNavTarget.License) },
                 onOpenLicenseActivation = { push(SettingsNavTarget.LicenseActivation) },
                 onOpenAcknowledgements = { push(SettingsNavTarget.Acknowledgements) },
@@ -302,7 +296,6 @@ private fun SettingsRoot(onFinish: () -> Unit) {
 @Composable
 private fun MainPagerScreen(
     onOpenCategory: (String) -> Unit,
-    onOpenAi: () -> Unit,
     onOpenLicense: () -> Unit,
     onOpenLicenseActivation: () -> Unit,
     onOpenAcknowledgements: () -> Unit,
@@ -367,7 +360,6 @@ private fun MainPagerScreen(
                     onOpenLogs = onOpenLogs,
                     onOpenSettings = onOpenSettings,
                     onOpenLicenseActivation = onOpenLicenseActivation,
-                    onOpenScript = { h.Hchat.ui.miuix.MiuixSettingsPage.showScriptPlugin(context) },
                 )
             } else {
                 HorizontalPager(
@@ -388,12 +380,10 @@ private fun MainPagerScreen(
                             onOpenLogs = { scope.launch { pagerState.animateScrollToPage(2) } },
                             onOpenSettings = { scope.launch { pagerState.animateScrollToPage(3) } },
                             onOpenLicenseActivation = onOpenLicenseActivation,
-                            onOpenScript = { h.Hchat.ui.miuix.MiuixSettingsPage.showScriptPlugin(context) },
-                        )
+                                )
                         1 -> FeaturesPager(onOpenCategory = onOpenCategory)
                         2 -> LogsPager()
                         else -> SettingsPager(
-                            onOpenAi = onOpenAi,
                             onOpenLicense = onOpenLicense,
                             onOpenLicenseActivation = onOpenLicenseActivation,
                             onOpenAcknowledgements = onOpenAcknowledgements,
@@ -650,14 +640,8 @@ fun FeatureRow(
     when (item) {
         is ClickableFeature -> BasicComponent(
             onClick = {
-                // 安全模式门控（收敛点）：碰网络的 ClickableFeature 没有开关可拦，
-                // 点开条目会直接走 onClick——这里是唯一能拦住的入口。
-                if (item.isNetworkTouching && SafeModeGate.isEnabled) {
-                    showToast("安全模式已开启，「${item.displayName}」已关闭")
-                } else {
-                    runCatching { item.onClick(context) }
-                        .onFailure { WeLogger.e("SettingsActivity", "onClick failed for ${item.displayName}", it) }
-                }
+                runCatching { item.onClick(context) }
+                    .onFailure { WeLogger.e("SettingsActivity", "onClick failed for ${item.displayName}", it) }
             },
             endActions = {
                 if (!item.noSwitchWidget) {

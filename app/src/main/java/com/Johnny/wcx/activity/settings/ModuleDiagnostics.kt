@@ -8,7 +8,7 @@ import com.Johnny.wcx.preferences.WePrefs
 import com.Johnny.wcx.constants.Preferences
 import com.Johnny.wcx.utils.HostInfo
 import com.Johnny.wcx.features.items.chat.AntiMessageRecall
-import com.Johnny.wcx.features.items.moments.BatchDeleteMoments
+import com.Johnny.wcx.features.items.moments.MomentsExport
 import com.Johnny.wcx.features.items.system.DisableHostHotUpdates
 import com.Johnny.wcx.features.items.system.HideModuleFromAppList
 import com.Johnny.wcx.features.items.system.PreventXposedDetection
@@ -436,11 +436,11 @@ internal object ModuleDiagnostics {
             (send ?: "自检调用失败（异常已吞，详见运行日志）").take(300),
         )
 
-        val stats = BatchDeleteMoments.lastParseStats
+        val stats = MomentsExport.lastParseStats
         out += Live(
             "朋友圈解析",
             stats != null,
-            stats ?: "尚未采集（不是故障）：本次微信进程还没打开过「批量删除朋友圈」，" +
+            stats ?: "尚未采集（不是故障）：本次微信进程还没打开过「朋友圈导出」，" +
                 "打开一次列表就会自动采集解析结果并更新此状态",
             inactive = stats == null,
         )
