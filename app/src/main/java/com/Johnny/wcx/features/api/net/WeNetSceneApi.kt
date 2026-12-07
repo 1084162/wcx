@@ -27,10 +27,6 @@ object WeNetSceneApi : ApiFeature(), IResolveDex {
      */
     private var directSendAllowed by WePrefs.prefOption("netscene_direct_send_allowed", true)
 
-    fun setDirectSendAllowed(allowed: Boolean) {
-        directSendAllowed = allowed
-    }
-
     /** 直发限频：两次入队之间至少 200ms，另加 0–200ms 随机抖动，避免固定间隔。 */
     private const val MIN_DIRECT_SEND_INTERVAL_MS = 200L
 
