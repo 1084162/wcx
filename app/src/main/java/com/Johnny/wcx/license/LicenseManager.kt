@@ -294,11 +294,18 @@ object LicenseManager {
                 it.write(body.toString())
             }
             val code = conn!!.responseCode
-            if (code !in 200..299) {
-                WeLogger.w(TAG, "POST $url -> HTTP $code")
+            // 非 2xx 也读错误体：服务端用 4xx + {"error": "..."} 返回业务错误，
+            // 上层靠 resp.has("error") 显示具体原因；读不到体才返回 null。
+            val stream = if (code in 200..299) conn!!.inputStream else conn!!.errorStream
+            if (stream == null) {
+                WeLogger.w(TAG, "POST $url -> HTTP $code (no body)")
                 return null
             }
-            val text = conn!!.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val text = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            if (text.isBlank()) {
+                WeLogger.w(TAG, "POST $url -> HTTP $code (empty body)")
+                return null
+            }
             JSONObject(text)
         }.onFailure { WeLogger.e(TAG, "POST $url failed", it) }
             .getOrNull()
