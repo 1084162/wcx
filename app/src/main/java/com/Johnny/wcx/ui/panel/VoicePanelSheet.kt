@@ -68,7 +68,6 @@ import com.composables.icons.materialsymbols.outlined.Select_all
 import com.composables.icons.materialsymbols.outlined.Send
 import com.composables.icons.materialsymbols.outlined.Settings
 import com.composables.icons.materialsymbols.outlined.Share
-import com.composables.icons.materialsymbols.outlined.Text_to_speech
 import com.composables.icons.materialsymbols.outlined.Travel_explore
 import com.composables.icons.materialsymbols.outlined.Upload_file
 import com.Johnny.wcx.features.items.chat.panel.CloneExample
@@ -244,17 +243,13 @@ private fun VoicePanelContent(
     var destination by remember {
         mutableStateOf(
             VoiceDestination.entries.firstOrNull { it.name == PanelSettings.voiceLastDestination }
+                ?.takeIf { it != VoiceDestination.TTS }
                 ?: VoiceDestination.RECENT,
         )
     }
     var prompt by remember { mutableStateOf<VoicePrompt?>(null) }
     var operationMessage by remember { mutableStateOf<String?>(null) }
     var progressMessage by remember { mutableStateOf<String?>(null) }
-    var ttsMode by remember { mutableStateOf(TtsMode.EDGE) }
-    var ttsText by remember { mutableStateOf("") }
-    var selectedEdgeVoice by remember { mutableStateOf(PanelSettings.selectedEdgeVoice) }
-    var convertedTts by remember { mutableStateOf<VoicePreview?>(null) }
-    var convertedTtsTitle by remember { mutableStateOf("") }
     var clones by remember { mutableStateOf<List<CloneVoice>>(emptyList()) }
     var selectedCloneId by remember { mutableStateOf("") }
     var managingClones by remember { mutableStateOf(false) }
@@ -311,13 +306,6 @@ private fun VoicePanelContent(
     val localItemListState = rememberLazyListState()
     val sharedPackListState = rememberLazyListState()
     val sharedItemListState = rememberLazyListState()
-
-    DisposableEffect(convertedTts) {
-        val generated = convertedTts
-        onDispose {
-            generated?.let(actions.releasePreview)
-        }
-    }
 
     fun refreshLocal() {
         val request = ++localRequest
@@ -623,7 +611,6 @@ private fun VoicePanelContent(
     LaunchedEffect(destination) {
         PanelSettings.voiceLastDestination = destination.name
         when (destination) {
-            VoiceDestination.TTS -> refreshClones()
             VoiceDestination.ONLINE -> if (providerState == PanelUiState.Loading) loadProvider(true)
             VoiceDestination.SHARED -> if (sharedPacksState == PanelUiState.Loading) loadMySharedPacks()
             else -> Unit
@@ -655,57 +642,6 @@ private fun VoicePanelContent(
 
     LaunchedEffect(Unit) {
         refreshLocal()
-    }
-
-    val selectedClone = clones.firstOrNull { it.id == selectedCloneId }
-
-    fun clearConvertedTts() {
-        convertedTts?.let(actions.releasePreview)
-        convertedTts = null
-        convertedTtsTitle = ""
-    }
-
-    fun convertTts() {
-        val count = ttsText.codePointCount(0, ttsText.length)
-        when {
-            ttsText.isBlank() -> operationMessage = "转换文字不能为空"
-            count > 256 -> operationMessage = "转换文字不能超过 256 个字符"
-            ttsMode == TtsMode.CLONE && selectedClone == null -> operationMessage = "请先选择音色"
-            else -> {
-                clearConvertedTts()
-                progressMessage = "正在转换语音..."
-                scope.launch {
-                    val result = when (ttsMode) {
-                        TtsMode.SYSTEM -> actions.convertSystem(ttsText)
-                        TtsMode.EDGE -> actions.convertEdge(ttsText, selectedEdgeVoice)
-                        TtsMode.CLONE -> actions.convertClone(ttsText, selectedClone!!)
-                    }
-                    progressMessage = null
-                    result.onSuccess { preview ->
-                        convertedTts = preview
-                        convertedTtsTitle = when (ttsMode) {
-                            TtsMode.SYSTEM -> "系统 TTS"
-                            TtsMode.EDGE -> "Edge TTS"
-                            TtsMode.CLONE -> selectedClone?.name ?: "克隆语音"
-                        }
-                    }.onFailure { operationMessage = it.message ?: "语音转换失败" }
-                }
-            }
-        }
-    }
-
-    fun sendConvertedTts() {
-        val generated = convertedTts ?: return
-        progressMessage = "正在发送语音..."
-        scope.launch {
-            val result = actions.sendConverted(generated, convertedTtsTitle)
-            progressMessage = null
-            showToastSuspend(context, result.exceptionOrNull()?.message ?: "语音发送成功")
-            if (result.isSuccess) {
-                clearConvertedTts()
-                onDismiss()
-            }
-        }
     }
 
     val recent = localPacks.firstOrNull { it.id == RECENT_PACK_ID }
@@ -743,7 +679,6 @@ private fun VoicePanelContent(
         PanelRailItem(VoiceDestination.RECENT, MaterialSymbols.Outlined.History, "最近使用"),
         PanelRailItem(VoiceDestination.LOCAL, MaterialSymbols.Outlined.Folder, "本地语音包"),
         PanelRailItem(VoiceDestination.SEARCH, MaterialSymbols.Outlined.Manage_search, "本地搜索"),
-        PanelRailItem(VoiceDestination.TTS, MaterialSymbols.Outlined.Text_to_speech, "文字转语音"),
         PanelRailItem(VoiceDestination.ONLINE, MaterialSymbols.Outlined.Cloud, "在线语音包"),
         PanelRailItem(VoiceDestination.ONLINE_SEARCH, MaterialSymbols.Outlined.Travel_explore, "在线搜索"),
         PanelRailItem(VoiceDestination.SHARED, MaterialSymbols.Outlined.Share, "共享语音包"),
@@ -1275,50 +1210,6 @@ private fun VoicePanelContent(
                         )
                     }
 
-                    VoiceDestination.TTS -> TtsContent(
-                        mode = ttsMode,
-                        text = ttsText,
-                        converted = convertedTts != null,
-                        selectedClone = selectedClone,
-                        selectedEdgeVoice = selectedEdgeVoice,
-                        onModeChange = { clearConvertedTts(); ttsMode = it },
-                        onTextChange = { clearConvertedTts(); ttsText = it },
-                        onSelectEdgeVoice = { voice ->
-                            clearConvertedTts()
-                            selectedEdgeVoice = voice
-                            PanelSettings.selectedEdgeVoice = voice
-                        },
-                        onChooseOrManage = { managingClones = true },
-                        onConvert = ::convertTts,
-                        onPreviewConverted = {
-                            convertedTts?.let { generated ->
-                                preview("tts-converted", convertedTtsTitle) {
-                                    Result.success(generated.copy(temporary = false))
-                                }
-                            }
-                        },
-                        onSendConverted = ::sendConvertedTts,
-                        onSynthesize = {
-                            val count = ttsText.codePointCount(0, ttsText.length)
-                            if (ttsText.isBlank()) operationMessage = "转换文字不能为空"
-                            else if (count > 256) operationMessage = "转换文字不能超过 256 个字符"
-                            else {
-                                progressMessage = "正在合成语音..."
-                                scope.launch {
-                                    val result = when (ttsMode) {
-                                        TtsMode.SYSTEM -> actions.synthesizeSystem(ttsText)
-                                        TtsMode.EDGE -> actions.synthesizeEdge(ttsText, selectedEdgeVoice)
-                                        TtsMode.CLONE -> selectedClone?.let { actions.synthesizeClone(ttsText, it) }
-                                            ?: Result.failure(IllegalStateException("请先选择音色"))
-                                    }
-                                    progressMessage = null
-                                    showToastSuspend(context, result.exceptionOrNull()?.message ?: "语音发送成功")
-                                    if (result.isSuccess && PanelSettings.panelAutoClose) onDismiss()
-                                }
-                            }
-                        },
-                    )
-
                     VoiceDestination.ONLINE -> OnlineVoiceContent(
                         provider = provider,
                         state = visibleProviderState,
@@ -1538,7 +1429,6 @@ private fun VoicePanelContent(
                     if (source == SOURCE_SHARED && cloneSharedPacksState == PanelUiState.Loading) loadCloneSharedPacks()
                 },
                 onSelectNone = {
-                    clearConvertedTts()
                     scope.launch {
                         actions.selectClone(null)
                             .onSuccess { selectedCloneId = "" }
@@ -1546,7 +1436,6 @@ private fun VoicePanelContent(
                     }
                 },
                 onSelect = { voice ->
-                    clearConvertedTts()
                     scope.launch {
                         actions.selectClone(voice.id).onSuccess { selectedCloneId = voice.id }
                             .onFailure { operationMessage = it.message ?: "音色选择失败" }
