@@ -1,6 +1,5 @@
 package h.Hchat.hooks.items.payment.core
 
-import h.Hchat.hooks.items.payment.detect.RedPacketParser
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Calendar
@@ -132,145 +131,6 @@ data class RedPacketEffectiveRule(
             second in start..end
         } else {
             second >= start || second <= end
-        }
-    }
-}
-
-class RedPacketRuleResolver(private val settings: RedPacketSettings) {
-    fun resolve(talker: String?, sender: String?): RedPacketEffectiveRule {
-        val legacy = legacyRule(settings)
-        val templates = settings.ruleTemplates()
-        val bindings = settings.ruleBindings()
-        if (templates.isEmpty() && bindings.isEmpty()) return legacy
-
-        val binding = bindings.firstOrNull {
-            RedPacketRuleConfig.targetMatches(it.targetId, talker, sender)
-        }
-        if (binding != null) {
-            if (!binding.enabled) {
-                return legacy.copy(
-                    sourceName = binding.label.ifBlank { "适用聊天已关闭" },
-                    enabled = false
-                )
-            }
-            val rule = if (binding.customRules) {
-                binding.overrideRule
-            } else {
-                templates.firstOrNull { it.id == binding.templateId }
-            }
-            if (rule != null) return rule.toEffective(binding.label.ifBlank { rule.name }, legacy)
-            if (binding.templateId.isBlank()) {
-                return defaultRule(settings, templates, legacy)
-            }
-            return legacy.copy(
-                sourceName = binding.label.ifBlank { "未绑定模板" },
-                enabled = false
-            )
-        }
-
-        return defaultRule(settings, templates, legacy)
-    }
-
-    companion object {
-        @JvmStatic
-        fun defaultRule(
-            settings: RedPacketSettings,
-            templates: List<RedPacketRuleTemplate>,
-            legacy: RedPacketEffectiveRule = legacyRule(settings)
-        ): RedPacketEffectiveRule {
-            val defaultId = settings.getString(RedPacketRuleConfig.KEY_DEFAULT_TEMPLATE_ID, "")
-            val defaultTemplate = templates.firstOrNull { it.id == defaultId } ?: return legacy
-            return defaultTemplate.toEffective(defaultTemplate.name.ifBlank { "默认规则" }, legacy)
-        }
-
-        @JvmStatic
-        fun legacyRule(settings: RedPacketSettings): RedPacketEffectiveRule {
-            val replyEnabled = settings.getBoolean(RedPacketSettings.KEY_REPLY_ENABLE, false)
-            val replyMode = if (replyEnabled) {
-                settings.getInt(RedPacketSettings.KEY_REPLY_TYPE, RedPacketRuleConfig.REPLY_TEXT)
-            } else {
-                RedPacketRuleConfig.REPLY_OFF
-            }
-            val replyDelay = if (settings.getBoolean(RedPacketSettings.KEY_REPLY_CUSTOM_ENABLE, false)) {
-                val value = settings.getInt(RedPacketSettings.KEY_REPLY_DELAY_VALUE, 1).coerceAtLeast(0)
-                val unit = settings.getInt(RedPacketSettings.KEY_REPLY_DELAY_UNIT, 1)
-                if (unit == 1) value * 1000L else value.toLong()
-            } else {
-                0L
-            }
-            val replyText = if (RedPacketRuleConfig.replyUsesTemplateText(replyMode)) {
-                settings.getString(
-                    RedPacketSettings.KEY_REPLY_TEMPLATES,
-                    settings.getString(RedPacketSettings.KEY_REPLY_TEXT, "谢谢老板")
-                )
-            } else {
-                settings.getString(RedPacketSettings.KEY_REPLY_MEDIA_PATHS, "")
-            }
-            val storedSteps = settings.getString(RedPacketSettings.KEY_REPLY_ITEMS, "")
-            val replySteps = if (replyEnabled && storedSteps.isNotBlank()) {
-                RedPacketRuleConfig.parseReplySteps(storedSteps)
-            } else if (replyEnabled) {
-                RedPacketRuleConfig.legacyReplySteps(replyMode, replyText, replyDelay, settings.getBoolean(RedPacketSettings.KEY_REPLY_RANDOM, false))
-            } else {
-                emptyList()
-            }
-            val groupReplySteps = if (settings.contains(RedPacketSettings.KEY_REPLY_GROUP_ITEMS)) {
-                RedPacketRuleConfig.parseReplySteps(
-                    settings.getString(RedPacketSettings.KEY_REPLY_GROUP_ITEMS, "")
-                )
-            } else {
-                replySteps
-            }
-            return RedPacketEffectiveRule(
-                sourceName = "旧版全局设置",
-                enabled = settings.isEnabled(),
-                grabMode = settings.getInt(RedPacketSettings.KEY_GRAB_MODE, RedPacketSettings.DEFAULT_GRAB_MODE),
-                delayMode = settings.getInt(
-                    RedPacketSettings.KEY_DELAY_MODE,
-                    if (settings.getDelayMillis() > 0L) RedPacketRuleConfig.DELAY_CUSTOM else RedPacketRuleConfig.DELAY_RANDOM
-                ),
-                delayMs = settings.getDelayMillis(),
-                randomMinMs = settings.getInt(RedPacketSettings.KEY_DELAY_RANDOM_MIN, 800).coerceAtLeast(0).toLong(),
-                randomMaxMs = settings.getInt(RedPacketSettings.KEY_DELAY_RANDOM_MAX, 2500).coerceAtLeast(0).toLong(),
-                skipSelf = settings.getBoolean(RedPacketSettings.KEY_SKIP_SELF, false),
-                listMode = settings.getInt(RedPacketSettings.KEY_MODE, 0),
-                whitelist = settings.getString(RedPacketSettings.KEY_WHITELIST, ""),
-                blacklist = settings.getString(RedPacketSettings.KEY_BLACKLIST, ""),
-                keywordMode = settings.getInt(RedPacketSettings.KEY_KW_MODE, 0),
-                keywords = settings.getString(RedPacketSettings.KEY_KEYWORDS, ""),
-                quietEnabled = false,
-                quietStartSecond = 0,
-                quietEndSecond = 0,
-                replyMode = replyMode,
-                replyText = replyText,
-                replyDelayMs = replyDelay,
-                replyRandom = settings.getBoolean(RedPacketSettings.KEY_REPLY_RANDOM, false),
-                replySteps = replySteps,
-                groupReplySteps = groupReplySteps,
-                notifySystemEnabled = settings.getBoolean(RedPacketSettings.KEY_NOTIFY_SYSTEM_ENABLE, false),
-                notifyToastEnabled = settings.getBoolean(RedPacketSettings.KEY_NOTIFY_TOAST_ENABLE, false),
-                notifySoundEnabled = settings.getBoolean(RedPacketSettings.KEY_NOTIFY_SOUND_ENABLE, false),
-                notifySoundMode = settings.getInt(
-                    RedPacketSettings.KEY_NOTIFY_SOUND_MODE,
-                    RedPacketSettings.NOTIFY_SOUND_MODE_SYSTEM
-                ),
-                notifyVibrateEnabled = settings.getBoolean(RedPacketSettings.KEY_NOTIFY_VIBRATE_ENABLE, false),
-                notifySoundUri = settings.getString(RedPacketSettings.KEY_NOTIFY_SOUND_URI, ""),
-                notifyText = settings.getString(RedPacketSettings.KEY_NOTIFY_TEXT, "抢到红包 {amount} 元"),
-                notifyToastText = settings.getString(
-                    RedPacketSettings.KEY_NOTIFY_TOAST_TEXT,
-                    settings.getString(RedPacketSettings.KEY_NOTIFY_TEXT, "抢到红包 {amount} 元")
-                ),
-                notifyFailedSystemEnabled = settings.getBoolean(RedPacketSettings.KEY_NOTIFY_FAILED_SYSTEM_ENABLE, false),
-                notifyFailedToastEnabled = settings.getBoolean(RedPacketSettings.KEY_NOTIFY_FAILED_TOAST_ENABLE, false),
-                notifyFailedText = settings.getString(RedPacketSettings.KEY_NOTIFY_FAILED_TEXT, "未抢到红包"),
-                notifyFailedToastText = settings.getString(
-                    RedPacketSettings.KEY_NOTIFY_FAILED_TOAST_TEXT,
-                    settings.getString(RedPacketSettings.KEY_NOTIFY_FAILED_TEXT, "未抢到红包")
-                ),
-                announceEnabled = settings.getBoolean(RedPacketSettings.KEY_ANNOUNCE_ENABLE, false),
-                announceText = settings.getString(RedPacketSettings.KEY_ANNOUNCE_TEXT, "抢到红包 {amount} 元")
-            )
         }
     }
 }
@@ -421,13 +281,26 @@ object RedPacketRuleConfig {
         return array.toString()
     }
 
+    /** 与已删除的 RedPacketParser.normalizeUsername 同逻辑：去尾部标点、截断换行后内容。 */
+    private fun normalizeUsername(value: String?): String {
+        if (value.isNullOrBlank()) return ""
+        var v = value.trim()
+        while (v.endsWith("]") || v.endsWith(")") || v.endsWith("，")
+            || v.endsWith(",") || v.endsWith(";") || v.endsWith("；")) {
+            v = v.substring(0, v.length - 1).trim()
+        }
+        val newline = v.indexOf('\n')
+        if (newline > 0) v = v.substring(0, newline).trim()
+        return v
+    }
+
     @JvmStatic
     fun targetMatches(target: String?, talker: String?, sender: String?): Boolean {
         if (target.isNullOrBlank()) return false
         val cleanTarget = target.trim()
-        val cleanTalker = RedPacketParser.normalizeUsername(talker)
+        val cleanTalker = normalizeUsername(talker)
         if (cleanTalker.isNotBlank()) return cleanTarget == cleanTalker
-        return cleanTarget == RedPacketParser.normalizeUsername(sender)
+        return cleanTarget == normalizeUsername(sender)
     }
 
     @JvmStatic
@@ -476,7 +349,7 @@ object RedPacketRuleConfig {
             id = obj.optString("id").ifBlank { System.currentTimeMillis().toString() },
             name = obj.optString("name").ifBlank { fallbackName },
             enabled = obj.optBoolean("enabled", false),
-            grabMode = obj.optInt("grabMode", RedPacketSettings.DEFAULT_GRAB_MODE),
+            grabMode = obj.optInt("grabMode", 0),
             // 防封：模板缺失延迟配置时默认 800–2500ms 随机延迟。此前默认值是
             // DELAY_FIXED + delayMs=0，等于 0 延迟抢红包；旧版全局路径（legacyRule）
             // 默认已是 DELAY_RANDOM 800–2500ms，两边此前不一致，以 800–2500ms 为准。
@@ -512,7 +385,7 @@ object RedPacketRuleConfig {
             notifySystemEnabled = obj.optBoolean("notifySystemEnabled", false),
             notifyToastEnabled = obj.optBoolean("notifyToastEnabled", false),
             notifySoundEnabled = obj.optBoolean("notifySoundEnabled", false),
-            notifySoundMode = obj.optInt("notifySoundMode", RedPacketSettings.NOTIFY_SOUND_MODE_SYSTEM),
+            notifySoundMode = obj.optInt("notifySoundMode", 0),
             notifyVibrateEnabled = obj.optBoolean("notifyVibrateEnabled", false),
             notifySoundUri = obj.optString("notifySoundUri"),
             notifyText = notifyText,
