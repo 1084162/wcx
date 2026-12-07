@@ -19,6 +19,8 @@ import kotlinx.coroutines.launch
 object SaveVoicesToLocalStorage : SwitchFeature(), WeChatMessageContextMenuApi.IMenuItemsProvider {
     override val defaultEnabled: Boolean = true
 
+    // 碰网络（用户点一下保存语音到本地）：安全模式下关闭。
+    override val isNetworkTouching: Boolean = true
     private const val TAG = "SaveVoicesToLocalStorage"
 
     override fun onEnable() {

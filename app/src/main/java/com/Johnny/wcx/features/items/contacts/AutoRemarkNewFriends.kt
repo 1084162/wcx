@@ -42,8 +42,9 @@ import com.Johnny.wcx.utils.formatEpoch
     description = "添加好友时自动备注"
 )
 object AutoRemarkNewFriends : ClickableFeature() {
-    override val defaultEnabled: Boolean = true
-
+    // 防封收敛：新好友自动改备注（服务端同步）——默认关，安全模式下亦不可用。
+    override val defaultEnabled: Boolean = false
+    override val isNetworkTouching: Boolean = true
     private const val TAG = "AutoRemarkNewFriends"
 
     private const val DEFAULT_TEXT_FORMAT = $$"$nickname ($time)"

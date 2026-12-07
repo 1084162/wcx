@@ -32,6 +32,8 @@ object DownloadMedia : SwitchFeature(),
     WeShortVideosShareMenuApi.IMenuItemsProvider {
     override val defaultEnabled: Boolean = true
 
+    // 碰网络（用户点一下下载短视频到本地）：安全模式下关闭。
+    override val isNetworkTouching: Boolean = true
     private const val TAG = "DownloadMedia"
     private const val ENCRYPTED_PREFIX_SIZE = 128 * 1024
     private const val VIDEO_FORMAT_H265 = 2

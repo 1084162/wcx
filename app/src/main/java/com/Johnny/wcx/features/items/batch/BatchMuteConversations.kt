@@ -32,6 +32,8 @@ import kotlin.time.Duration.Companion.milliseconds
 object BatchMuteConversations : ClickableFeature() {
     override val defaultEnabled: Boolean = true
 
+    // 碰网络（批量免打扰是服务端同步的设置）：安全模式下关闭。
+    override val isNetworkTouching: Boolean = true
     private const val TAG = "BatchMuteConversations"
 
     override val noSwitchWidget = true

@@ -139,6 +139,8 @@ private enum class ToolbarDisplayMode(val preferenceValue: String, val label: St
 object ChatToolbar : ClickableFeature(), IResolveDex {
     override val defaultEnabled: Boolean = true
 
+    // 碰网络（快捷回复按钮是用户点一下发一条）：安全模式下关闭。
+    override val isNetworkTouching: Boolean = true
     private const val TAG = "ChatToolbar"
 
     /** 我们注入的那层 ComposeView 的标记：判断「有没有注入过」只认它。 */

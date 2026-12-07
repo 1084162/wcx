@@ -31,8 +31,9 @@ import java.util.Locale
     description = "加入新的群聊后自动开启消息免打扰"
 )
 object AutoDndAfterJoinGroup : SwitchFeature(), IResolveDex {
-    override val defaultEnabled: Boolean = true
-
+    // 防封收敛：进群自动开免打扰（服务端同步的设置）——默认关，安全模式下亦不可用。
+    override val defaultEnabled: Boolean = false
+    override val isNetworkTouching: Boolean = true
     private const val TAG = "AutoDndAfterJoinGroup"
     private const val MAX_SNAPSHOTS = 128
     private const val MAX_DEDUP_KEYS = 256

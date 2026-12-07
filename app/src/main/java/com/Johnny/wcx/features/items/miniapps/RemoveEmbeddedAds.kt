@@ -12,8 +12,9 @@ import java.lang.reflect.Field
 
 @Feature(name = "移除嵌入广告", categories = ["小程序"], description = "移除小程序嵌入广告")
 object RemoveEmbeddedAds : SwitchFeature(), IResolveDex {
-    override val defaultEnabled: Boolean = true
-
+    // 防封收敛：常驻拦截并改写 NetScene 请求的 JSON（协议层拦截）——默认关，安全模式下亦不可用。
+    override val defaultEnabled: Boolean = false
+    override val isNetworkTouching: Boolean = true
     private val ctorNetSceneJSOperateWxData by dexConstructor {
         matcher {
             declaredClass {

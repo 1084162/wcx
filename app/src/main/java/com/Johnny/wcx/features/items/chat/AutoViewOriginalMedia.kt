@@ -14,8 +14,9 @@ import org.luckypray.dexkit.DexKitBridge
 
 @Feature(name = "自动查看原图", categories = ["聊天"], description = "在打开图片和视频时自动点击查看原图")
 object AutoViewOriginalMedia : SwitchFeature(), IResolveDex {
-    override val defaultEnabled: Boolean = true
-
+    // 防封收敛：自动拉取原图（无需用户操作即拉取 CDN 资源）——默认关，安全模式下亦不可用。
+    override val defaultEnabled: Boolean = false
+    override val isNetworkTouching: Boolean = true
     private const val TAG = "AutoViewOriginalMedia"
 
     /** 原图 / 原视频按钮的文案（中英文都认），只在本页面视图树内匹配。 */

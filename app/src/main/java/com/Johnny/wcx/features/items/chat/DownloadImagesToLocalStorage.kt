@@ -18,6 +18,8 @@ import kotlinx.coroutines.launch
 object DownloadImagesToLocalStorage : SwitchFeature(), WeChatMessageContextMenuApi.IMenuItemsProvider {
     override val defaultEnabled: Boolean = true
 
+    // 碰网络（用户点一下从 CDN 下载图片到本地）：安全模式下关闭。
+    override val isNetworkTouching: Boolean = true
     private const val TAG = "DownloadImagesToLocalStorage"
 
     override fun onEnable() {

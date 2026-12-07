@@ -11,7 +11,12 @@ import com.Johnny.wcx.utils.WeLogger
 
 @Feature(name = "隐藏模块应用", categories = ["系统与隐私"], description = "在不影响模块功能的情况下防止微信查询模块安装状态 (实验性)")
 object HideModuleFromAppList : SwitchFeature() {
-    override val defaultEnabled: Boolean = true
+    // 防封收敛：已改默认关。本功能直接改微信遥测会枚举的已装应用列表（过滤
+    // queryIntentActivities / getPackageInfo / getApplicationInfo 的结果），
+    // 按“默认开只留严格只读本地”的标准，它改的是服务端可见的上报字段；
+    // 且检测方可直接读 /data/system/packages.list 与 API 返回比对，对不上即
+    // 自证隐藏行为——隐藏本身成了检测特征。代码保留，改关后不再默认启用。
+    override val defaultEnabled: Boolean = false
 
     private const val TAG = "HideModuleFromAppList"
 

@@ -39,11 +39,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import com.Johnny.wcx.activity.TransparentActivity
+import com.Johnny.wcx.features.api.core.WeConversationApi
 import com.Johnny.wcx.features.api.core.WeDatabaseApi
-import com.Johnny.wcx.features.api.core.WeMessageApi
+import com.Johnny.wcx.features.api.ui.UiMessageSender
 import com.Johnny.wcx.features.core.ClickableFeature
 import com.Johnny.wcx.features.core.Feature
 import com.Johnny.wcx.utils.HostInfo
+import com.Johnny.wcx.utils.OutboundRateLimit
 import com.Johnny.wcx.preferences.WePrefs.Companion.prefOption
 import com.Johnny.wcx.ui.content.AlertDialogContent
 import com.Johnny.wcx.ui.content.Button
@@ -70,16 +72,34 @@ import java.util.concurrent.CancellationException
 import kotlin.random.Random
 import kotlin.io.path.absolutePathString
 
+/**
+ * 定时发送（高风险功能，默认关闭）。
+ *
+ * 最低风险实现（用户定稿）：
+ * - 只对已有聊天、单条定时：一个任务只发一条文本，不做每天重复，不做多段轰炸；
+ *   图片/语音/视频/文件走不了输入栏模拟，不支持；
+ * - 全部走 UI 模拟发送（到点打开聊天 → 输入栏填文本 → 点「发送」），不直接调发送接口；
+ *   发不出去就跳过并提示，绝不回退到直接发接口；手机锁屏/微信在后台时可能打不开聊天，
+ *   此时本次不发（不补发、不重发）；
+ * - 限速与上限（产品侧保守值，不是微信公布的阈值）：触发时刻 ±120 秒随机抖动，
+ *   与群发共用每日上限 20 人次；超限自动停并提示；
+ * - 本地记行为日志（时间、对象、条数），仅供用户核对，不上传。
+ *
+ * 使用即有封号风险：定时发送属于自动化行为，可能导致功能受限或封号。
+ */
 @Feature(
     name = "定时发送消息",
     categories = ["聊天"],
-    description = "在指定时间发送消息到群聊或私聊，支持每天重复或单次发送，支持多种消息类型"
+    description = "高风险：仅对已有聊天单条定时发文本，不支持重复与多段；UI 模拟发送，与群发共用每日上限 20 人次。使用即有封号风险"
 )
 object ScheduledMessage : ClickableFeature() {
 
     private const val TAG = "ScheduledMessage"
     private const val ALARM_ACTION = "com.Johnny.wcx.SCHEDULED_MESSAGE"
     private const val EXTRA_SCHEDULE_ID = "schedule_id"
+
+    /** 碰网络：安全模式开启时强制关闭，不可绕过。 */
+    override val isNetworkTouching: Boolean = true
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -151,6 +171,17 @@ object ScheduledMessage : ClickableFeature() {
         }
 
         runCatching {
+            // 最低风险迁移：旧版存量任务如有“每天重复”，一律改为仅发送一次。
+            // 重复定时属于批量轰炸形态，不再支持；已存任务改完后只会再触发一次。
+            val migrated = schedules.map { schedule ->
+                if (schedule.repeatDaily) {
+                    schedule.copy(repeatDaily = false, oneTimeOnly = true)
+                } else schedule
+            }
+            if (migrated != schedules) {
+                schedules = migrated
+                WeLogger.i(TAG, "migrated repeating schedules to one-time only")
+            }
             schedules.filter { it.enabled }.forEach { schedule ->
                 scheduleAlarm(schedule)
             }
@@ -306,6 +337,27 @@ object ScheduledMessage : ClickableFeature() {
         }
         WeLogger.i(TAG, "scheduled trigger fired for ${schedule.id} (next=${schedule.nextSendTime}, now=$nowMs)")
 
+        // 最低风险门禁：只对已有聊天发；对方没有会话记录（新好友/陌生人）直接跳过并停用任务。
+        if (runCatching {
+                WeConversationApi.getConversationByTalker(schedule.talker) == null
+            }.getOrDefault(true)
+        ) {
+            WeLogger.w(TAG, "skip schedule ${schedule.id}: no existing conversation for ${schedule.talker}")
+            schedule.enabled = false
+            updateSchedule(schedule)
+            cancelAlarm(schedule)
+            return
+        }
+
+        // 每日上限与群发共用：超限本次跳过，任务停用（单条定时，错过不再补发）。
+        if (OutboundRateLimit.tryReserveDaily(1) <= 0) {
+            WeLogger.w(TAG, "daily outbound limit reached, skipping schedule ${schedule.id}")
+            schedule.enabled = false
+            updateSchedule(schedule)
+            cancelAlarm(schedule)
+            return
+        }
+
         // 发送前先把每日任务的 nextSendTime 推进到下一个自然日并落库：
         // 迟到/重复的同刻触发会被上面的时间守卫直接拦截，确保同一时间窗内只发送一次
         if (!schedule.oneTimeOnly && schedule.repeatDaily) {
@@ -313,99 +365,44 @@ object ScheduledMessage : ClickableFeature() {
             updateSchedule(schedule)
         }
 
+        // 单条定时：只发第一条文本段；多段、图片/语音/视频/文件一律跳过（走不了输入栏模拟）。
         runCatching {
-            if (schedule.segments.isNotEmpty()) {
-                schedule.segments.forEachIndexed { index, segment ->
-                    sendSegment(schedule.talker, segment)
-                    if (index < schedule.segments.size - 1) {
-                        // 防封：多段消息间隔抖动 500ms × 0.7–1.5，避免固定间隔。
-                        delay((500 * (0.7 + Random.nextDouble() * 0.8)).toLong())
-                    }
-                }
+            val text = firstTextContent(schedule)
+            if (text.isNullOrBlank()) {
+                WeLogger.w(TAG, "schedule ${schedule.id} has no text content, skipping")
             } else {
-                sendLegacySingle(schedule)
+                val sent = UiMessageSender.sendTextViaUi(
+                    HostInfo.application, schedule.talker, text
+                )
+                if (sent) {
+                    OutboundRateLimit.logSend("定时", schedule.talker)
+                    WeLogger.i(TAG, "scheduled message sent to ${schedule.talker}")
+                } else {
+                    WeLogger.w(TAG, "scheduled UI send failed for ${schedule.talker}, skipped (no direct-send fallback)")
+                }
             }
-
-            WeLogger.i(TAG, "scheduled message sent to ${schedule.talker}")
         }.onFailure {
             WeLogger.e(TAG, "failed to send scheduled message", it)
         }
 
-        if (schedule.oneTimeOnly) {
-            schedule.enabled = false
-            updateSchedule(schedule)
-            cancelAlarm(schedule)
-        } else if (schedule.repeatDaily) {
-            // 发送完成后的重排严格取下一个自然日，不进补发窗口（补发仅限启用/注册时的错过场景）
-            scheduleAlarm(schedule, allowCatchUp = false)
-        }
+        // 单条定时：发完（无论成功与否）即停用，不再重排、不再补发。
+        schedule.enabled = false
+        updateSchedule(schedule)
+        cancelAlarm(schedule)
     }
 
-    private fun sendSegment(talker: String, segment: MessageSegment) {
-        when (segment.type) {
-            MessageType.TEXT -> {
-                if (segment.content.isNotBlank()) {
-                    WeMessageApi.sendText(talker, segment.content)
-                }
-            }
-            MessageType.LINK -> {
-                if (segment.content.isNotBlank()) {
-                    WeMessageApi.sendText(talker, segment.content)
-                }
-            }
-            MessageType.IMAGE -> {
-                if (segment.filePath.isNotBlank()) {
-                    WeMessageApi.sendImage(talker, segment.filePath)
-                }
-            }
-            MessageType.VOICE -> {
-                if (segment.filePath.isNotBlank()) {
-                    WeMessageApi.sendVoice(talker, segment.filePath, segment.duration)
-                }
-            }
-            MessageType.VIDEO -> {
-                if (segment.filePath.isNotBlank()) {
-                    WeMessageApi.sendVideo(talker, segment.filePath)
-                }
-            }
-            MessageType.FILE -> {
-                if (segment.filePath.isNotBlank()) {
-                    val fileName = segment.filePath.substringAfterLast('/')
-                    WeMessageApi.sendFile(talker, segment.filePath, fileName)
-                }
+    /** 取任务里唯一可发的文本内容：首条文本段，或 legacy 单条文本；媒体类型返回 null。 */
+    private fun firstTextContent(schedule: ScheduleConfig): String? {
+        val segment = schedule.segments.firstOrNull()
+        if (segment != null) {
+            return when (segment.type) {
+                MessageType.TEXT, MessageType.LINK -> segment.content.takeIf { it.isNotBlank() }
+                else -> null
             }
         }
-    }
-
-    private fun sendLegacySingle(schedule: ScheduleConfig) {
-        when (schedule.messageType) {
-            MessageType.TEXT -> {
-                WeMessageApi.sendText(schedule.talker, schedule.content)
-            }
-            MessageType.LINK -> {
-                WeMessageApi.sendText(schedule.talker, schedule.content)
-            }
-            MessageType.IMAGE -> {
-                if (schedule.filePath.isNotBlank()) {
-                    WeMessageApi.sendImage(schedule.talker, schedule.filePath)
-                }
-            }
-            MessageType.VOICE -> {
-                if (schedule.filePath.isNotBlank()) {
-                    WeMessageApi.sendVoice(schedule.talker, schedule.filePath, schedule.duration)
-                }
-            }
-            MessageType.VIDEO -> {
-                if (schedule.filePath.isNotBlank()) {
-                    WeMessageApi.sendVideo(schedule.talker, schedule.filePath)
-                }
-            }
-            MessageType.FILE -> {
-                if (schedule.filePath.isNotBlank()) {
-                    val fileName = schedule.filePath.substringAfterLast('/')
-                    WeMessageApi.sendFile(schedule.talker, schedule.filePath, fileName)
-                }
-            }
+        return when (schedule.messageType) {
+            MessageType.TEXT, MessageType.LINK -> schedule.content.takeIf { it.isNotBlank() }
+            else -> null
         }
     }
 
@@ -554,6 +551,12 @@ object ScheduledMessage : ClickableFeature() {
                     title = { Text("定时发送消息") },
                     text = {
                         DefaultColumn(scrollable = true) {
+                            Text(
+                                "高风险功能：定时发送属于自动化行为，使用即有封号风险。" +
+                                    "仅对已有聊天单条定时发文本；今日剩余额度 " +
+                                    "${OutboundRateLimit.remainingToday()} 人次。",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
                             if (schedules.isEmpty()) {
                                 Text(
                                     "还没有定时任务，点击下方按钮添加",
@@ -616,8 +619,14 @@ object ScheduledMessage : ClickableFeature() {
     ) {
         val isEditing = existing != null
         val contacts = remember {
-            WeDatabaseApi.getFriends().map { it.wxId to it.nickname } +
-                    WeDatabaseApi.getGroups().map { it.wxId to it.displayName }
+            (WeDatabaseApi.getFriends().map { it.wxId to it.nickname } +
+                    WeDatabaseApi.getGroups().map { it.wxId to it.displayName })
+                // 只留已有会话的收件人：新好友、陌生人（没有会话记录）不出现在这里。
+                .filter { (wxId, _) ->
+                    runCatching {
+                        WeConversationApi.getConversationByTalker(wxId) != null
+                    }.getOrDefault(false)
+                }
         }
 
         var selectedTalker by remember { mutableStateOf(existing?.talker ?: "") }
@@ -647,7 +656,6 @@ object ScheduledMessage : ClickableFeature() {
             initialMinute = existing?.minute ?: 0,
             is24Hour = true
         )
-        var repeatDaily by remember { mutableStateOf(existing?.repeatDaily ?: true) }
         var enabled by remember { mutableStateOf(existing?.enabled ?: true) }
         var showTalkerSelector by remember { mutableStateOf(false) }
         var talkerSearchQuery by remember { mutableStateOf("") }
@@ -697,16 +705,21 @@ object ScheduledMessage : ClickableFeature() {
                         modifier = Modifier.fillMaxWidth()
                     ) { Text("+ 添加消息段") }
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        "高风险功能：定时发送属于自动化行为，使用即有封号风险。仅对已有聊天" +
+                            "单条定时发文本，到点会打开聊天发送；与群发共用每日上限 " +
+                            "${OutboundRateLimit.DAILY_LIMIT} 人次。",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
                     Text("发送时间", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
 
                     TimePicker(state = timePickerState)
 
                     ListItem(
-                        modifier = Modifier.clickable { repeatDaily = !repeatDaily },
-                        trailingContent = { Switch(checked = repeatDaily, onCheckedChange = null) },
-                        headlineContent = { Text("每天重复") },
-                        supportingContent = { Text(if (repeatDaily) "每天同一时间发送" else "仅发送一次") }
+                        headlineContent = { Text("仅发送一次") },
+                        supportingContent = { Text("不支持每天重复与多段轰炸：一个任务只发一条文本") }
                     )
 
                     ListItem(
@@ -733,16 +746,19 @@ object ScheduledMessage : ClickableFeature() {
                         return@Button
                     }
 
-                    segments.forEachIndexed { index, segment ->
-                        val valid = when (segment.type) {
-                            MessageType.TEXT, MessageType.LINK -> segment.content.isNotBlank()
-                            MessageType.IMAGE, MessageType.VOICE,
-                            MessageType.VIDEO, MessageType.FILE -> segment.filePath.isNotBlank()
-                        }
-                        if (!valid) {
-                            showToast("第${index + 1}段消息内容无效")
-                            return@Button
-                        }
+                    // 单条定时：只允许一条文本段；多段、图片/语音/视频/文件走不了输入栏模拟。
+                    if (segments.size > 1) {
+                        showToast("一次只发一条：请只保留一个消息段")
+                        return@Button
+                    }
+                    val only = segments.first()
+                    if (only.type != MessageType.TEXT && only.type != MessageType.LINK) {
+                        showToast("定时只支持文本：图片/语音/视频/文件走不了输入栏模拟发送")
+                        return@Button
+                    }
+                    if (only.content.isBlank()) {
+                        showToast("消息内容无效")
+                        return@Button
                     }
 
                     val schedule = ScheduleConfig(
@@ -755,8 +771,9 @@ object ScheduledMessage : ClickableFeature() {
                         duration = existing?.duration ?: 0,
                         hour = h,
                         minute = m,
-                        repeatDaily = repeatDaily,
+                        repeatDaily = false,
                         enabled = enabled,
+                        oneTimeOnly = true,
                         segments = segments
                     )
 
@@ -827,7 +844,8 @@ object ScheduledMessage : ClickableFeature() {
                 title = { Text("选择消息段类型") },
                 text = {
                     DefaultColumn {
-                        MessageType.values().forEach { type ->
+                        // 定时只支持文本：图片/语音/视频/文件走不了输入栏模拟发送。
+                        listOf(MessageType.TEXT, MessageType.LINK).forEach { type ->
                             ListItem(
                                 modifier = Modifier.clickable {
                                     pendingSegmentType = type

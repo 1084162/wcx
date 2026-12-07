@@ -150,8 +150,9 @@ import com.composables.icons.materialsymbols.outlinedfilled.Wallet
     description = "在微信主页添加左侧侧滑边栏：方式一为内置面板（头像/签名/天气/每日一言/4 槽快捷），方式二为呆萌定制负一屏全家桶，两者互斥见设置"
 )
 object HomeSidePanelFeature : ClickableFeature(), com.Johnny.wcx.features.core.ILateAttach {
-    override val defaultEnabled: Boolean = true
-
+    // 防封收敛：侧边栏自动向第三方接口拉天气/一言（自动联网取数）——默认关，安全模式下亦不可用。
+    override val defaultEnabled: Boolean = false
+    override val isNetworkTouching: Boolean = true
     override val alwaysEnabled = false
     override val noSwitchWidget = false
 

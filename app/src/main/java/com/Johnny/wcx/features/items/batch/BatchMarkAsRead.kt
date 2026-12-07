@@ -22,6 +22,8 @@ import kotlinx.coroutines.launch
 object BatchMarkAsRead : ClickableFeature() {
     override val defaultEnabled: Boolean = true
 
+    // 碰网络（批量标已读会同步已读状态到服务端）：安全模式下关闭。
+    override val isNetworkTouching: Boolean = true
     private const val TAG = "BatchMarkAsRead"
 
     override val noSwitchWidget = true

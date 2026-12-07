@@ -27,6 +27,7 @@ import com.composables.icons.materialsymbols.outlined.Arrow_back
 import com.composables.icons.materialsymbols.outlined.Close
 import com.composables.icons.materialsymbols.outlined.Search
 import com.Johnny.wcx.features.core.SwitchFeature
+import com.Johnny.wcx.features.core.SafeModeGate
 import com.Johnny.wcx.features.items.easter_egg.AprilFools
 import com.Johnny.wcx.features.items.easter_egg.isAprilFools
 import com.Johnny.wcx.preferences.WePrefs
@@ -650,8 +651,14 @@ private fun CatRow(
             .fillMaxWidth()
             .clickable {
                 if (item is ClickableFeature) {
-                    runCatching { item.onClick(context) }
-                        .onFailure { com.Johnny.wcx.utils.WeLogger.e("CatRow", "onClick failed: ${item.name}", it) }
+                    // 安全模式门控（收敛点）：碰网络的 ClickableFeature 没有开关可拦，
+                    // 点开条目会直接走 onClick——这里是唯一能拦住的入口。
+                    if (item.isNetworkTouching && SafeModeGate.isEnabled) {
+                        com.Johnny.wcx.utils.android.showToast("安全模式已开启，「${item.name}」已关闭")
+                    } else {
+                        runCatching { item.onClick(context) }
+                            .onFailure { com.Johnny.wcx.utils.WeLogger.e("CatRow", "onClick failed: ${item.name}", it) }
+                    }
                 }
             }
             .padding(horizontal = 14.dp, vertical = 10.dp),

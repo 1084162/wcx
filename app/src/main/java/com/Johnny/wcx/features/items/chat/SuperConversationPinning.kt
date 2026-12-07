@@ -45,6 +45,8 @@ object SuperConversationPinning : SwitchFeature(),
     IResolveDex {
     override val defaultEnabled: Boolean = true
 
+    // 碰网络（置顶状态会同步到服务端）：安全模式下关闭。
+    override val isNetworkTouching: Boolean = true
     private const val TAG = "SuperConversationPinning"
     private const val PRIORITIES_KEY = "super_conversation_pinning_priorities"
     private const val MENU_ITEM_ID = 777021

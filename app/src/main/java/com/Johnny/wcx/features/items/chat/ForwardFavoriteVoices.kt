@@ -65,6 +65,8 @@ import kotlin.io.path.exists
 object ForwardFavoriteVoices : SwitchFeature() {
     override val defaultEnabled: Boolean = true
 
+    // 碰网络（用户点一下转发一条语音）：安全模式下关闭。
+    override val isNetworkTouching: Boolean = true
     @OptIn(ExperimentalSerializationApi::class)
     override fun onEnable() {
         "com.tencent.mm.plugin.fav.ui.FavSelectUI".toClass().reflekt().firstMethod { name = "onItemClick" }.hookBefore {

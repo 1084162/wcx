@@ -39,8 +39,9 @@ import java.util.concurrent.ConcurrentHashMap
 object AutoCacheFiles : ClickableFeature(),
     WeDatabaseListenerApi.IInsertListener,
     WeDatabaseListenerApi.IUpdateListener {
-    override val defaultEnabled: Boolean = true
-
+    // 防封收敛：自动下载文件（无需用户操作即拉取 CDN 资源）——默认关，安全模式下亦不可用。
+    override val defaultEnabled: Boolean = false
+    override val isNetworkTouching: Boolean = true
     private const val TAG = "AutoCacheFiles"
 
     // 已经发起过缓存的 msgSvrId, 避免同一文件被反复触发 (插入 + 多次更新)。

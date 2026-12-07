@@ -9,6 +9,10 @@ import com.Johnny.wcx.constants.Preferences
 import com.Johnny.wcx.utils.HostInfo
 import com.Johnny.wcx.features.items.chat.AntiMessageRecall
 import com.Johnny.wcx.features.items.moments.BatchDeleteMoments
+import com.Johnny.wcx.features.items.system.DisableHostHotUpdates
+import com.Johnny.wcx.features.items.system.HideModuleFromAppList
+import com.Johnny.wcx.features.items.system.PreventXposedDetection
+import com.Johnny.wcx.features.items.system.StackTraceScrubber
 import com.Johnny.wcx.utils.WeLogger
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -448,6 +452,36 @@ internal object ModuleDiagnostics {
             if (recall) "Hook 已安装，可拦截撤回"
             else "Hook 未安装：功能未开启，或锚点已随微信版本漂移",
         )
+
+        // ---- 反检测挂载状态：每个反检测 hook 是否真的装上了 ----
+        // 只看运行时真值（isActive / runtimeIssue / 最后一次 hook 命中），不要默认它生效。
+        // 默认关的功能也列出来（inactive = 不是故障，只是没开），让买家一眼看到现状。
+        runCatching {
+            listOf(
+                PreventXposedDetection,
+                StackTraceScrubber,
+                HideModuleFromAppList,
+                DisableHostHotUpdates,
+            ).forEach { feature ->
+                val issue = runCatching { feature.runtimeIssue() }.getOrNull()
+                val enabled = runCatching { feature.isEnabled }.getOrDefault(false)
+                val active = runCatching { feature.isActive }.getOrDefault(false)
+                val hit = runCatching { feature.lastHookHitAt }.getOrDefault(0L) > 0L
+                val detail = when {
+                    issue != null -> issue
+                    !enabled -> "未开启（默认关闭，见功能说明）"
+                    !active -> "开关开着但 Hook 未安装（启动失败或当前进程不装 Hook）"
+                    hit -> "Hook 已安装，本次进程内已有命中记录"
+                    else -> "Hook 已安装，但本次进程内尚未命中（不代表失效）"
+                }
+                out += Live(
+                    "反检测/${feature.name}",
+                    issue == null && enabled && active,
+                    detail,
+                    inactive = !enabled,
+                )
+            }
+        }
 
         // ---- 功能回执：不看开关，看「开了之后到底有没有生效」 ----
         // 逐个已开启的功能核对真实运行状态：

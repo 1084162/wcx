@@ -67,6 +67,8 @@ import kotlin.random.Random
 object AutoOpenRedPackets : ClickableFeature(), IResolveDex {
     override val defaultEnabled: Boolean = true
 
+    // 碰网络（抢红包发请求（用户已决定默认开；安全模式下关闭））：安全模式下关闭。
+    override val isNetworkTouching: Boolean = true
     private const val TAG = "AutoOpenRedPackets"
 
     private val classReceiveLuckyMoney by dexClass {

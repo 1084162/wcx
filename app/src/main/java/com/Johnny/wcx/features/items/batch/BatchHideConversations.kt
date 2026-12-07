@@ -27,6 +27,8 @@ import kotlinx.coroutines.withContext
 object BatchHideConversations : ClickableFeature() {
     override val defaultEnabled: Boolean = true
 
+    // 碰网络（批量隐藏会话会同步到服务端）：安全模式下关闭。
+    override val isNetworkTouching: Boolean = true
     override val noSwitchWidget = true
 
     override fun onClick(context: ComponentActivity) {

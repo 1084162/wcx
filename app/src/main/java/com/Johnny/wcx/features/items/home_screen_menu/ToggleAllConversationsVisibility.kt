@@ -12,6 +12,8 @@ import com.Johnny.wcx.ui.utils.VisibilityOffIcon
 object ToggleAllConversationsVisibility : SwitchFeature(), WeHomeScreenPopupMenuApi.IMenuItemsProvider {
     override val defaultEnabled: Boolean = true
 
+    // 碰网络（批量显/隐会话会同步到服务端）：安全模式下关闭。
+    override val isNetworkTouching: Boolean = true
     override fun onEnable() {
         WeHomeScreenPopupMenuApi.addProvider(this)
     }

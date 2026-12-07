@@ -53,6 +53,8 @@ import kotlin.time.Duration.Companion.milliseconds
 object NotificationsEvolved : SwitchFeature(), IResolveDex {
     override val defaultEnabled: Boolean = true
 
+    // 碰网络（通知栏快捷回复是用户点一下发一条，头像走腾讯 CDN）：安全模式下关闭。
+    override val isNetworkTouching: Boolean = true
     private const val TAG = "NotificationsEvolved"
 
     // com.tencent.mm.booter.notification.x.d(x, String talker, String content, int, int, boolean)

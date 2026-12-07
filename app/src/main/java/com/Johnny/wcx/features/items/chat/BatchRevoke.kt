@@ -14,6 +14,8 @@ import com.Johnny.wcx.utils.android.showToast
 object BatchRevoke : SwitchFeature(), WeChatMessageContextMenuApi.IMenuItemsProvider {
     override val defaultEnabled: Boolean = true
 
+    // 碰网络（用户多选后手动撤回多条）：安全模式下关闭。
+    override val isNetworkTouching: Boolean = true
     override fun onEnable() {
         WeChatMessageContextMenuApi.addProvider(this)
     }

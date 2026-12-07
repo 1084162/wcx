@@ -62,6 +62,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 object BatchClearConversationsByCategory : ClickableFeature() {
     override val defaultEnabled: Boolean = true
 
+    // 碰网络（批量清空会话会同步删除状态）：安全模式下关闭。
+    override val isNetworkTouching: Boolean = true
     private const val TAG = "BatchClearConversationsByCategory"
 
     /** 纯动作型入口，不需要开关。 */

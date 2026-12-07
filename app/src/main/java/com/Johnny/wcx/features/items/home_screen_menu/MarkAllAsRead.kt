@@ -12,6 +12,8 @@ import com.Johnny.wcx.utils.android.showToast
 object MarkAllAsRead : SwitchFeature(), WeHomeScreenPopupMenuApi.IMenuItemsProvider {
     override val defaultEnabled: Boolean = true
 
+    // 碰网络（标已读会同步已读状态到服务端）：安全模式下关闭。
+    override val isNetworkTouching: Boolean = true
     override fun onEnable() {
         WeHomeScreenPopupMenuApi.addProvider(this)
     }

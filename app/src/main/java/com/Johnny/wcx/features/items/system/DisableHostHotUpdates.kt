@@ -28,6 +28,9 @@ object DisableHostHotUpdates : SwitchFeature() {
         "com.tencent.tinker.lib.service.DefaultTinkerResultService",
     )
 
+    @Volatile
+    private var loggedForceDisabled = false
+
     @SuppressLint("SdCardPath")
     @OptIn(ExperimentalPathApi::class)
     override fun onEnable() {
@@ -47,6 +50,11 @@ object DisableHostHotUpdates : SwitchFeature() {
                         val returnType = (method as java.lang.reflect.Method).returnType
                         if (returnType == Boolean::class.javaPrimitiveType || returnType == java.lang.Boolean::class.java) {
                             result = false
+                            // 挂载证据（只记一次）：真正把一次热更新检查压成 false 才记。
+                            if (!loggedForceDisabled) {
+                                loggedForceDisabled = true
+                                WeLogger.i(TAG, "forced isTinkerEnabled* to false (hot update disabled)")
+                            }
                         }
                     }
                     } catch (e: Throwable) {

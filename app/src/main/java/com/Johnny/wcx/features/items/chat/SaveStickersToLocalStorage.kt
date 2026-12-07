@@ -19,6 +19,8 @@ object SaveStickersToLocalStorage : SwitchFeature(),
     WeChatMessageContextMenuApi.IMenuItemsProvider {
     override val defaultEnabled: Boolean = true
 
+    // 碰网络（用户点一下保存表情到本地）：安全模式下关闭。
+    override val isNetworkTouching: Boolean = true
     private const val TAG = "SaveStickersToLocalStorage"
 
     override fun onEnable() {

@@ -23,6 +23,8 @@ import kotlin.time.Instant
 object QuickRevokeAndEdit : SwitchFeature(), WeChatMessageContextMenuApi.IMenuItemsProvider {
     override val defaultEnabled: Boolean = true
 
+    // 碰网络（用户点一下撤回重发一条）：安全模式下关闭。
+    override val isNetworkTouching: Boolean = true
     override fun onEnable() {
         WeChatMessageContextMenuApi.addProvider(this)
     }

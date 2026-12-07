@@ -81,6 +81,8 @@ internal val EDGE_TTS_VOICES = listOf(
 object VoicePanel : SwitchFeature() { // entry implementation in ChatFooterHooks
     override val defaultEnabled: Boolean = true
 
+    // 碰网络（用户主动分享语音到 FunBox 仓库才上传）：安全模式下关闭。
+    override val isNetworkTouching: Boolean = true
     fun openPanel(anchor: View) {
         val context = anchor.context
         showVoicePanelSheet(

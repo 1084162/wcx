@@ -32,6 +32,7 @@ import h.Hchat.hooks.items.payment.notify.RedPacketTemplateFormatter;
 import h.Hchat.hooks.items.payment.reply.RedPacketAutoReply;
 import h.Hchat.hooks.items.payment.reply.RedPacketWishSender;
 import h.Hchat.utils.KavaReflector;
+import com.Johnny.wcx.features.api.ui.UiMessageSender;
 
 /**
  * RedPacketHooker - 红包抢包核心逻辑
@@ -495,6 +496,14 @@ public class RedPacketHooker {
     private void processDetectedRedBag(String source, String xml, String sender,
                                        String talker, String nu, String exUser) {
         if (!settings.isEnabled()) return;
+        // 只抢当前聊天：用户没在看这个红包所在的会话时不抢（后台群的不抢）。
+        // 后台自动抢是可被看见的自动化特征；用户正看的聊天才像人手在抢。
+        // 注意：此检查在 markDetected 之前——后台来的红包不计入已检测，避免用户
+        // 之后点开聊天时因“已检测过”而错过手动抢。
+        if (!UiMessageSender.isInChat(talker)) {
+            logx(source + " 忽略：不在当前聊天（只抢正看的聊天）");
+            return;
+        }
         refreshFastSettingsCache();
         if (!state.markDetected(nu, sender, xml, talker)) {
             logx(source + " 跳过: nu=" + (TextUtils.isEmpty(nu) ? "empty" : "dup"));
@@ -542,6 +551,12 @@ public class RedPacketHooker {
                                 state.finishDetectedPacket(fn);
                                 return;
                             }
+                            // 延迟后再核一次：用户可能已离开这个聊天，离开了就不抢。
+                            if (!UiMessageSender.isInChat(ft)) {
+                                logx("静默抢已取消：用户已离开当前聊天");
+                                state.finishDetectedPacket(fn);
+                                return;
+                            }
                             silentHandler.tryReceive(fxml, ft, fn);
                         });
             }
@@ -553,6 +568,12 @@ public class RedPacketHooker {
             final String ft = talker, fn = nu, fs = sender;
             scheduleOnMain("redpacket_ui:" + fn, delay, () -> {
                 if (!settings.isEnabled() || shouldFilterRedBag(fn)) {
+                    state.finishDetectedPacket(fn);
+                    return;
+                }
+                // 延迟后再核一次：用户可能已离开这个聊天，离开了就不抢。
+                if (!UiMessageSender.isInChat(ft)) {
+                    logx("UI 抢已取消：用户已离开当前聊天");
                     state.finishDetectedPacket(fn);
                     return;
                 }

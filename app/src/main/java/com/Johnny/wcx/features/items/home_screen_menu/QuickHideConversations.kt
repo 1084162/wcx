@@ -50,6 +50,8 @@ import java.util.Calendar
 object QuickHideConversations : SwitchFeature(), WeHomeScreenPopupMenuApi.IMenuItemsProvider {
     override val defaultEnabled: Boolean = true
 
+    // 碰网络（隐藏会话会同步到服务端）：安全模式下关闭。
+    override val isNetworkTouching: Boolean = true
     private const val TAG = "QuickHideConversations"
     private val mainHandler = Handler(Looper.getMainLooper())
 

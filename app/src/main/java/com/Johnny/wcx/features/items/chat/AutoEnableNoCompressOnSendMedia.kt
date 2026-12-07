@@ -38,8 +38,9 @@ import dev.ujhhgtg.reflekt.utils.toClass
 object AutoEnableNoCompressOnSendMedia : SwitchFeature() {
 
     /** 装上即生效：这个功能的语义就是「默认帮我勾上原图」，不需要用户再手动开一次。 */
-    override val defaultEnabled: Boolean = true
-
+    // 防封收敛：发送时自动改原图参数（改上传参数）——默认关，安全模式下亦不可用。
+    override val defaultEnabled: Boolean = false
+    override val isNetworkTouching: Boolean = true
     private const val TAG = "AutoEnableNoCompress"
 
     private const val PREVIEW_CLASS_ALBUM = "com.tencent.mm.plugin.gallery.ui.AlbumPreviewUI"

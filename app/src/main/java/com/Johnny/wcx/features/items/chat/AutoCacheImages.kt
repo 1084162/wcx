@@ -38,8 +38,9 @@ import kotlinx.coroutines.sync.withPermit
 
 @Feature(name = "自动缓存图片", categories = ["聊天"], description = "监听接收到的图片消息, 自动触发微信从 CDN 下载, 将原图缓存到本地")
 object AutoCacheImages : ClickableFeature(), WeDatabaseListenerApi.IInsertListener {
-    override val defaultEnabled: Boolean = true
-
+    // 防封收敛：自动下载图片（无需用户操作即拉取 CDN 资源）——默认关，安全模式下亦不可用。
+    override val defaultEnabled: Boolean = false
+    override val isNetworkTouching: Boolean = true
     private const val TAG = "AutoCacheImages"
 
     private var useWhitelist by WePrefs.prefOption("autocache_images_use_whitelist", false)

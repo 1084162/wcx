@@ -12,6 +12,8 @@ import com.Johnny.wcx.features.api.core.models.MessageInfo
 import com.Johnny.wcx.features.ai.AiConfig
 import com.Johnny.wcx.features.core.ApiFeature
 import com.Johnny.wcx.features.core.Feature
+import com.Johnny.wcx.features.core.SafeModeGate
+import com.Johnny.wcx.utils.OutboundRateLimit
 import com.Johnny.wcx.utils.WeLogger
 import com.Johnny.wcx.utils.strings.isGroupChatWxId
 import kotlinx.coroutines.CoroutineScope
@@ -48,7 +50,7 @@ import java.util.concurrent.ConcurrentHashMap
 @Feature(
     name = "AI 自动回复",
     categories = ["API"],
-    description = "对开启了自动回复的好友，收到消息后由 AI 代回一条（按好友开关，仅单聊文字）。自动回复属微信官方点名的违规行为，存在封号风险，默认按好友关闭；本功能是 ApiFeature，没有总开关，风险提示见设置说明",
+    description = "对开启了自动回复的好友，收到消息后由 AI 代回一条（按好友开关，仅单聊文字）。自动回复属微信官方点名的违规行为，存在封号风险，默认按好友关闭；本功能是 ApiFeature，没有总开关，风险提示见设置说明。安全模式开启时不回复，每小时上限 5 条",
 )
 object AiAutoReplyFeature : ApiFeature(), WeDatabaseListenerApi.IInsertListener {
 
@@ -96,6 +98,8 @@ object AiAutoReplyFeature : ApiFeature(), WeDatabaseListenerApi.IInsertListener 
 
     override fun onInsert(table: String, values: ContentValues) {
         if (table != "message") return
+        // 安全模式开着时不回（ApiFeature 没有总开关，门控只能做在触发处）。
+        if (SafeModeGate.isEnabled) return
         // 总开关关着时连消息都不用解析，直接跳过（定时器之后也不会再排队）。
         if (!AiConfig.isMasterEnabled) return
         if (!AiConfig.isConfigured) {
@@ -254,8 +258,16 @@ object AiAutoReplyFeature : ApiFeature(), WeDatabaseListenerApi.IInsertListener 
                 return@launch
             }
 
+            // 每小时全局上限 5 条：超限本次不回。发送仍走直接接口（后台生成回复时
+            // 无法走输入栏模拟——把聊天顶到前台本身就是可被看见的自动化特征；
+            // 残留风险见防封汇报）。
+            if (!OutboundRateLimit.tryReserveAutoReplyHour()) {
+                skip(talker, "本小时自动回复已达上限 5 条")
+                return@launch
+            }
             val sent = runCatching { WeMessageApi.sendText(talker, reply) }.getOrDefault(false)
             if (sent) {
+                OutboundRateLimit.logSend("AI 自动回复", talker)
                 WeLogger.i(TAG, "已自动回复 ${maskTalker(talker)}：${reply.take(12)}…")
             } else {
                 WeLogger.w(TAG, "自动回复发送失败：${maskTalker(talker)}")

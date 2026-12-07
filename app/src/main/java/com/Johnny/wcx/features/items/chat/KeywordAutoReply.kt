@@ -38,15 +38,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.Johnny.wcx.features.api.core.WeApi
 import com.Johnny.wcx.features.api.core.WeDatabaseApi
 import com.Johnny.wcx.features.api.core.WeDatabaseListenerApi
-import com.Johnny.wcx.features.api.core.WeMessageApi
 import com.Johnny.wcx.features.api.core.models.IWeContact
 import com.Johnny.wcx.features.api.core.models.MessageInfo
-import com.Johnny.wcx.features.api.core.models.SelfProfileField
+import com.Johnny.wcx.utils.HostInfo
+import com.Johnny.wcx.features.api.ui.UiMessageSender
 import com.Johnny.wcx.features.core.ClickableFeature
 import com.Johnny.wcx.features.core.Feature
+import com.Johnny.wcx.features.core.SafeModeGate
 import com.Johnny.wcx.preferences.WePrefs
 import com.Johnny.wcx.preferences.WePrefs.Companion.prefOption
 import com.Johnny.wcx.ui.content.AlertDialogContent
@@ -55,6 +55,7 @@ import com.Johnny.wcx.ui.content.Button
 import com.Johnny.wcx.ui.content.DefaultColumn
 import com.Johnny.wcx.ui.content.TextButton
 import com.Johnny.wcx.ui.utils.showComposeDialog
+import com.Johnny.wcx.utils.OutboundRateLimit
 import com.Johnny.wcx.utils.WeLogger
 import com.Johnny.wcx.utils.android.showToast
 import com.Johnny.wcx.utils.strings.isGroupChatWxId
@@ -72,15 +73,31 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/**
+ * 关键词自动回复（高风险功能，默认关闭）。
+ *
+ * 最低风险实现（用户定稿）：
+ * - 仅关键词触发、仅好友：群聊不回复（群聊规则已停用），陌生人/非好友不回复；
+ * - 全部走 UI 模拟发送（仅在用户正看的聊天里回；不在当前聊天时不回），
+ *   不直接调发送接口；发不出去就跳过，绝不回退到直接发接口；
+ * - 限速与上限（产品侧保守值，不是微信公布的阈值）：每小时全局上限 5 条，
+ *   每会话每天上限 10 条，回复延迟默认 10 秒加随机抖动；
+ * - 回复模板由用户自己写，不内置营销话术；本地记行为日志（时间、对象、条数），不上传。
+ *
+ * 使用即有封号风险：自动回复属于微信官方点名的违规行为，可能导致功能受限或封号。
+ */
 @SuppressLint("SetTextI18n")
 @Feature(
     name = "关键词自动回复",
     categories = ["聊天"],
-    description = "独立关键词匹配自动回复，私聊和群聊规则独立，支持批量关键词配置与自定义回复文本"
+    description = "高风险：仅关键词触发、仅好友、仅当前聊天；每小时上限 5 条，每会话每天上限 10 条；UI 模拟发送。使用即有封号风险"
 )
 object KeywordAutoReply : ClickableFeature(), WeDatabaseListenerApi.IInsertListener {
 
     private const val TAG = "KeywordAutoReply"
+
+    /** 碰网络：安全模式开启时强制关闭，不可绕过。 */
+    override val isNetworkTouching: Boolean = true
 
     private val json = Json { ignoreUnknownKeys = true; prettyPrint = false }
 
@@ -88,20 +105,23 @@ object KeywordAutoReply : ClickableFeature(), WeDatabaseListenerApi.IInsertListe
     private var privateEnabled by prefOption("kw_reply_private_enabled", false)
     private var privateRulesJson by prefOption("kw_reply_private_rules", "[]")
 
-    // ==================== 群聊规则 ====================
+    // ==================== 群聊规则（已停用） ====================
+    // 群聊自动回复已关闭（仅好友可用）：群聊规则数据保留在本地，但 onInsert 不再读取、
+    // 设置页不再展示。群聊多发言人、@、关键词误触发的风险更高，最低风险实现不做群聊。
+    @Suppress("unused")
     private var groupEnabled by prefOption("kw_reply_group_enabled", false)
+    @Suppress("unused")
     private var groupRulesJson by prefOption("kw_reply_group_rules", "[]")
 
     // ==================== 全局设置 ====================
     private var cooldownSeconds by prefOption("kw_reply_cooldown", 10)
     private var ignoreSelf by prefOption("kw_reply_ignore_self", true)
-    private var replyDelaySeconds by prefOption("kw_reply_delay_seconds", 0)
+    private var replyDelaySeconds by prefOption("kw_reply_delay_seconds", 10)
     private var timeframeEnable by prefOption("kw_reply_timeframe_enable", false)
     private var timeframeStart by prefOption("kw_reply_timeframe_start", 8)
     private var timeframeEnd by prefOption("kw_reply_timeframe_end", 22)
     private var excludeWxIds by prefOption("kw_reply_exclude", emptySet<String>())
-    private var dailyMax by prefOption("kw_reply_daily_max", 0)
-    private var onlyAtMe by prefOption("kw_reply_only_at", false)
+    private var dailyMax by prefOption("kw_reply_daily_max", 10)
 
     @Serializable
     data class KeywordRule(
@@ -152,12 +172,6 @@ object KeywordAutoReply : ClickableFeature(), WeDatabaseListenerApi.IInsertListe
         }.getOrDefault(emptyList())
     }
 
-    private fun getGroupRules(): List<KeywordRule> {
-        return runCatching {
-            json.decodeFromString<List<KeywordRule>>(groupRulesJson)
-        }.getOrDefault(emptyList())
-    }
-
     override fun onEnable() {
         WeDatabaseListenerApi.addListener(this)
     }
@@ -169,6 +183,9 @@ object KeywordAutoReply : ClickableFeature(), WeDatabaseListenerApi.IInsertListe
 
     override fun onInsert(table: String, values: ContentValues) {
         if (table != "message") return
+        // 安全模式开着时不回（纵深防御：主门在 SwitchFeature.enable，监听器已随停用摘掉，
+        // 这里再拦一次，防止监听器残留时误发）。
+        if (SafeModeGate.isEnabled) return
 
         val msgInfo = runCatching { MessageInfo.fromContentValues(values) }.getOrNull() ?: return
 
@@ -179,34 +196,42 @@ object KeywordAutoReply : ClickableFeature(), WeDatabaseListenerApi.IInsertListe
 
         val talker = msgInfo.talker
         val content = msgInfo.content ?: return
-        val isGroup = talker.isGroupChatWxId
+        // 仅好友：群聊不回；私聊也只回通讯录好友，陌生人/非好友不回。
+        if (talker.isGroupChatWxId) return
+        if (!isFriend(talker)) return
 
-        if (isGroup) {
-            if (!groupEnabled) return
-            if (onlyAtMe) {
-                val nick = selfNickname()
-                if (nick.isBlank() || !content.contains("@" + nick)) return
-            }
-            val rules = getGroupRules()
-            if (rules.isEmpty()) return
-            processRules(talker, content, rules)
-        } else {
-            if (!privateEnabled) return
-            val rules = getPrivateRules()
-            if (rules.isEmpty()) return
-            processRules(talker, content, rules)
-        }
+        if (!privateEnabled) return
+        val rules = getPrivateRules()
+        if (rules.isEmpty()) return
+        processRules(talker, content, rules)
     }
 
-    private fun selfNickname(): String =
-        runCatching { WeDatabaseApi.getSelfProfileField(SelfProfileField.NAME) as? String }
-            .getOrNull().orEmpty()
+    /** 好友集合缓存（10 分钟）：每条消息都查库太贵，缓存够用；新加的好友最多 10 分钟后生效。 */
+    private var friendIdsCache: Set<String>? = null
+    private var friendIdsCacheAt = 0L
+
+    private fun isFriend(wxId: String): Boolean {
+        val now = System.currentTimeMillis()
+        val cached = friendIdsCache
+        if (cached == null || now - friendIdsCacheAt > 10 * 60 * 1000L) {
+            val fresh = runCatching {
+                WeDatabaseApi.getFriends().map { it.wxId }.toSet()
+            }.getOrDefault(emptySet())
+            friendIdsCache = fresh
+            friendIdsCacheAt = now
+            return wxId in fresh
+        }
+        return wxId in cached
+    }
 
     private val dailyCount = HashMap<String, Pair<String, Int>>()
 
+    /**
+     * 每会话每天上限：用户设置超过 10 按 10 算，0（旧版“不限”）也按 10 算。
+     * 上限是产品侧保守值，不是微信公布的阈值。
+     */
     private fun tryDailyQuota(talker: String): Boolean {
-        val max = dailyMax
-        if (max <= 0) return true
+        val max = dailyMax.coerceIn(1, OutboundRateLimit.AUTOREPLY_DAILY_PER_TALKER_LIMIT)
         val today = SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(Date())
         synchronized(dailyCount) {
             val current = dailyCount[talker]
@@ -241,6 +266,11 @@ object KeywordAutoReply : ClickableFeature(), WeDatabaseListenerApi.IInsertListe
                     WeLogger.d(TAG, "daily quota reached for $talker")
                     return
                 }
+                // 每小时全局上限 5 条：超限本次不回。
+                if (!OutboundRateLimit.tryReserveAutoReplyHour()) {
+                    WeLogger.d(TAG, "hourly auto-reply quota reached, skipped for $talker")
+                    return
+                }
                 // 冷却检查
                 val now = System.currentTimeMillis()
                 val lastReply = cooldownMap[talker]
@@ -254,10 +284,23 @@ object KeywordAutoReply : ClickableFeature(), WeDatabaseListenerApi.IInsertListe
 
                 CoroutineScope(Dispatchers.IO).launch {
                     runCatching {
-                        val waitSeconds = replyDelaySeconds.coerceIn(0, 600)
-                        if (waitSeconds > 0) delay(waitSeconds * 1000L)
-                        WeMessageApi.sendText(talker, rule.replyText)
-                        WeLogger.i(TAG, "keyword reply sent to $talker")
+                        // 回复延迟加随机抖动（默认 10 秒起，下限 5 秒），避免固定间隔。
+                        delay(OutboundRateLimit.randomReplyDelayMs(replyDelaySeconds))
+                        // 只在用户正看的聊天里回：不在当前聊天时不回（不会为自动回复
+                        // 把聊天顶到前台，那本身就是可被看见的自动化特征）。
+                        if (!UiMessageSender.isInChat(talker)) {
+                            WeLogger.d(TAG, "not in current chat for $talker, auto-reply skipped")
+                            return@launch
+                        }
+                        val sent = UiMessageSender.sendTextViaUi(
+                            HostInfo.application, talker, rule.replyText
+                        )
+                        if (sent) {
+                            OutboundRateLimit.logSend("自动回复", talker)
+                            WeLogger.i(TAG, "keyword reply sent to $talker")
+                        } else {
+                            WeLogger.w(TAG, "keyword UI reply failed for $talker (no direct-send fallback)")
+                        }
                     }.onFailure { e ->
                         WeLogger.e(TAG, "keyword reply failed", e)
                     }
@@ -272,7 +315,6 @@ object KeywordAutoReply : ClickableFeature(), WeDatabaseListenerApi.IInsertListe
     override fun onClick(context: ComponentActivity) {
         showComposeDialog(context) {
             var localPrivateEnabled by remember { mutableStateOf(privateEnabled) }
-            var localGroupEnabled by remember { mutableStateOf(groupEnabled) }
             var localCooldown by remember { mutableStateOf(cooldownSeconds) }
             var localIgnoreSelf by remember { mutableStateOf(ignoreSelf) }
             var localDelay by remember { mutableStateOf(replyDelaySeconds) }
@@ -280,7 +322,6 @@ object KeywordAutoReply : ClickableFeature(), WeDatabaseListenerApi.IInsertListe
             var localStart by remember { mutableStateOf(timeframeStart) }
             var localEnd by remember { mutableStateOf(timeframeEnd) }
             var localDailyMax by remember { mutableStateOf(dailyMax.toString()) }
-            var localOnlyAt by remember { mutableStateOf(onlyAtMe) }
             var localExclude by remember { mutableStateOf(excludeWxIds) }
             var contactList by remember { mutableStateOf<List<IWeContact>>(emptyList()) }
 
@@ -295,7 +336,6 @@ object KeywordAutoReply : ClickableFeature(), WeDatabaseListenerApi.IInsertListe
             }
 
             val privateRules = remember { mutableStateListOf<KeywordRule>().also { it.addAll(getPrivateRules()) } }
-            val groupRules = remember { mutableStateListOf<KeywordRule>().also { it.addAll(getGroupRules()) } }
 
             AlertDialogContent(
                 title = { Text("关键词自动回复设置") },
@@ -303,6 +343,11 @@ object KeywordAutoReply : ClickableFeature(), WeDatabaseListenerApi.IInsertListe
                     Column(
                         modifier = Modifier.verticalScroll(rememberScrollState())
                     ) {
+                        Text(
+                            "高风险功能：自动回复属于微信官方点名的违规行为，使用即有封号风险。" +
+                                "仅关键词触发、仅好友、仅当前聊天；每小时上限 5 条，每会话每天上限 10 条。",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
                         Text("全局设置", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
 
                         OutlinedTextField(
@@ -324,17 +369,9 @@ object KeywordAutoReply : ClickableFeature(), WeDatabaseListenerApi.IInsertListe
                         OutlinedTextField(
                             value = localDailyMax.toString(),
                             onValueChange = { v -> localDailyMax = v.filter { it.isDigit() }.take(3) },
-                            label = { Text("每日上限（0 为不限）") },
+                            label = { Text("每日上限（每会话，最高 10）") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
-                        )
-
-                        ListItem(
-                            modifier = Modifier.clickable { localOnlyAt = !localOnlyAt },
-                            trailingContent = {
-                                Switch(checked = localOnlyAt, onCheckedChange = null)
-                            },
-                            headlineContent = { Text("群聊仅在 @我 时回复") }
                         )
 
                         ListItem(
@@ -419,23 +456,13 @@ object KeywordAutoReply : ClickableFeature(), WeDatabaseListenerApi.IInsertListe
 
                         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
-                        // 群聊规则
+                        // 群聊自动回复已关闭（仅好友可用）：旧群聊规则数据保留在本地，但不再生效。
                         Text("群聊规则", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-
-                        ListItem(
-                            modifier = Modifier.clickable { localGroupEnabled = !localGroupEnabled },
-                            trailingContent = {
-                                Switch(checked = localGroupEnabled, onCheckedChange = null)
-                            },
-                            headlineContent = { Text("启用群聊自动回复") }
+                        Text(
+                            "群聊自动回复已关闭，仅好友可用。群聊多发言人、@、关键词误触发的风险更高，" +
+                                "最低风险实现不做群聊回复。",
+                            style = MaterialTheme.typography.bodySmall,
                         )
-
-                        if (localGroupEnabled) {
-                            RulesEditor(
-                                rules = groupRules,
-                                onRulesChanged = { groupRules.clear(); groupRules.addAll(it) }
-                            )
-                        }
                     }
                 },
                 dismissButton = {
@@ -444,18 +471,15 @@ object KeywordAutoReply : ClickableFeature(), WeDatabaseListenerApi.IInsertListe
                 confirmButton = {
                     Button(onClick = {
                         privateEnabled = localPrivateEnabled
-                        groupEnabled = localGroupEnabled
                         cooldownSeconds = localCooldown
                         ignoreSelf = localIgnoreSelf
                         replyDelaySeconds = localDelay
                         timeframeEnable = localTimeframe
                         timeframeStart = localStart
                         timeframeEnd = localEnd
-                        dailyMax = localDailyMax.toIntOrNull()?.coerceIn(0, 999) ?: 0
-                        onlyAtMe = localOnlyAt
+                        dailyMax = localDailyMax.toIntOrNull()?.coerceIn(1, 10) ?: 10
                         excludeWxIds = localExclude
                         privateRulesJson = json.encodeToString(privateRules.toList())
-                        groupRulesJson = json.encodeToString(groupRules.toList())
                         showToast("设置已保存")
                         onDismiss()
                     }) { Text("保存") }

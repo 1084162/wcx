@@ -22,6 +22,8 @@ import kotlinx.coroutines.launch
 object RepeatMessages : SwitchFeature(), WeChatMessageContextMenuApi.IMenuItemsProvider {
     override val defaultEnabled: Boolean = true
 
+    // 碰网络（用户点一下发一条（手动触发的发送））：安全模式下关闭。
+    override val isNetworkTouching: Boolean = true
     private val TAG = RepeatMessages::class.java.simpleName
 
     override fun onEnable() {

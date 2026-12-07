@@ -36,6 +36,24 @@ abstract class SwitchFeature : BaseFeature() {
     @Suppress("PropertyName")
     protected var _isEnabled = false
 
+    /**
+     * 一键安全模式的门（唯一判定点）：碰网络的功能在安全模式开启时不启动。
+     *
+     * 开机加载（startup）、设置页开关（isEnabled setter / applyToggle）、代码里
+     * 直接 enable 都走这里。拒绝时把开关偏好一并写回 false，避免“开关显示开、
+     * 实际没装 Hook”的假状态。ApiFeature 不走这里——API 服务是基础设施，
+     * 是否对外发送由调用方各自的 isNetworkTouching 门控决定。
+     */
+    override fun enable() {
+        if (isNetworkTouching && SafeModeGate.isEnabled) {
+            _isEnabled = false
+            WePrefs.putBool(name, false)
+            WeLogger.w("SwitchFeature", "safe mode on: refusing to enable network feature $displayName")
+            return
+        }
+        super.enable()
+    }
+
     var isEnabled
         get() = _isEnabled
         set(value) {

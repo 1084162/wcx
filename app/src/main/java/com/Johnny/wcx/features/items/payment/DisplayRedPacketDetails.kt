@@ -24,6 +24,8 @@ import java.time.format.DateTimeFormatter
 object DisplayRedPacketDetails : SwitchFeature(), IResolveDex {
     override val defaultEnabled: Boolean = true
 
+    // 碰网络（读取红包 NetScene 回包展示（支付流程旁观））：安全模式下关闭。
+    override val isNetworkTouching: Boolean = true
     private const val TAG = "DisplayRedPacketDetails"
 
     private val methodOnBindListView by dexMethod {

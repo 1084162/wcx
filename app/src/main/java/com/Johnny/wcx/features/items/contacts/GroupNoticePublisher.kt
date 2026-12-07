@@ -20,6 +20,7 @@ import com.Johnny.wcx.features.api.core.WeDatabaseApi
 import com.Johnny.wcx.features.api.core.WeMessageApi
 import com.Johnny.wcx.features.api.core.models.IWeContact
 import com.Johnny.wcx.features.core.ClickableFeature
+import com.Johnny.wcx.utils.OutboundRateLimit
 import com.Johnny.wcx.preferences.WePrefs
 import com.Johnny.wcx.ui.content.AlertDialogContent
 import com.Johnny.wcx.ui.content.Button
@@ -33,15 +34,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * 群公告快捷发布。
@@ -62,29 +58,29 @@ import kotlinx.coroutines.withTimeoutOrNull
  * 按规范「定位不到可靠锚点不要编造」，这里**不做假的原生调用**，改为：
  * 选中群 → 发送一条带 `【群公告】` 前缀的群消息（可选是否加前缀），并保证：
  * - 群列表查询走 IO 线程；
- * - 群发限并发（Semaphore(2)）+ 总超时（60s）；
+ * - 逐群顺序发，群与群之间随机延迟 30–90 秒，计入与群发/定时共用的每日 20 条上限；
  * - 逐群统计成败并提示，不吞异常。
  */
 @Feature(
     name = "群公告快捷发布",
     categories = ["联系人与群组"],
-    description = "选择群聊并输入公告内容, 一键把公告广播到选中的群（当前版本以群消息形式发布）"
+    description = "选择群聊并输入公告内容, 一键把公告广播到选中的群（当前版本以群消息形式发布）。向多群发相同内容属批量发送行为，存在封号风险，默认关闭；逐群随机延迟 30–90 秒，与群发/定时共用每日 20 条上限"
 )
 object GroupNoticePublisher : ClickableFeature() {
 
     private const val TAG = "GroupNoticePublisher"
 
-    private const val PUBLISH_TIMEOUT_MS = 60_000L
-
     private var usePrefix by WePrefs.prefOption("group_notice_use_prefix", true)
     private var lastContent by WePrefs.prefOption("group_notice_last_content", "")
-
-    private val publishGate = Semaphore(2)
 
     private var scope: CoroutineScope? = null
 
     override val noSwitchWidget = true
-    override val alwaysEnabled = true
+    // 防封收敛：向多群发相同内容是批量发送行为，默认不随启动启用（noSwitchWidget：
+    // 点开条目仍可手动发布，发布时逐群延迟并计入每日上限）。
+    override val alwaysEnabled = false
+    // 碰网络（向多群发消息）：安全模式下关闭。
+    override val isNetworkTouching: Boolean = true
 
     override fun onEnable() {
         scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -106,36 +102,37 @@ object GroupNoticePublisher : ClickableFeature() {
         val text = if (prefix) "【群公告】$content" else content
         ensureScope().launch {
             try {
-                val successCount = withTimeoutOrNull(PUBLISH_TIMEOUT_MS) {
-                    coroutineScope {
-                        targets.map { groupId ->
-                            async {
-                                publishGate.withPermit {
-                                    runCatching { WeMessageApi.sendText(groupId, text) }
-                                        .onFailure { WeLogger.e(TAG, "publish failed: group=$groupId", it) }
-                                        .getOrDefault(false)
-                                }
-                            }
-                        }.awaitAll().count { it }
+                // 逐群顺序发（不再并发）：群与群之间随机延迟 30–90 秒；
+                // 每条计入与群发/定时共用的每日 20 条上限，超限即停，剩下的改天再发。
+                // 原 60 秒总超时已去掉——逐群延迟下总超时没有意义。
+                var success = 0
+                var failed = 0
+                var stoppedByCap = false
+                for ((index, groupId) in targets.withIndex()) {
+                    if (OutboundRateLimit.tryReserveDaily(1) <= 0) {
+                        WeLogger.w(TAG, "daily outbound cap reached, stopped after $success groups")
+                        stoppedByCap = true
+                        break
                     }
-                } ?: run {
-                    WeLogger.e(TAG, "publish timeout, targets=${targets.size}")
-                    null
+                    if (index > 0) delay(OutboundRateLimit.randomMassIntervalMs())
+                    val ok = runCatching { WeMessageApi.sendText(groupId, text) }
+                        .onFailure { WeLogger.e(TAG, "publish failed: group=$groupId", it) }
+                        .getOrDefault(false)
+                    if (ok) {
+                        success++
+                        OutboundRateLimit.logSend("群公告", groupId)
+                    } else {
+                        failed++
+                    }
                 }
-
-                if (successCount == null) {
-                    showToastSuspend("群公告发布超时，请稍后在群内确认")
-                } else {
-                    val failed = targets.size - successCount
-                    WeLogger.i(TAG, "publish done: success=$successCount failed=$failed")
-                    showToastSuspend(
-                        if (failed == 0) {
-                            "已发布到 $successCount 个群"
-                        } else {
-                            "发布完成：成功 $successCount 个，失败 $failed 个"
-                        }
-                    )
-                }
+                WeLogger.i(TAG, "publish done: success=$success failed=$failed stoppedByCap=$stoppedByCap")
+                showToastSuspend(
+                    when {
+                        stoppedByCap -> "已达今日发送上限（20 条），已发 $success 个群，剩余群未发"
+                        failed == 0 -> "已发布到 $success 个群"
+                        else -> "发布完成：成功 $success 个，失败 $failed 个"
+                    }
+                )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

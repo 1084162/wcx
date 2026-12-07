@@ -3,6 +3,7 @@ package com.Johnny.wcx.features.items.system
 import dev.ujhhgtg.reflekt.reflekt
 import com.Johnny.wcx.features.core.Feature
 import com.Johnny.wcx.features.core.SwitchFeature
+import com.Johnny.wcx.utils.WeLogger
 
 /**
  * 调用栈 scrub：补全 PreventXposedDetection 只盖布尔检查方法的缺口。
@@ -18,9 +19,14 @@ import com.Johnny.wcx.features.core.SwitchFeature
  *   只拦这两个探测类名，不碰 ClassLoader.loadClass（框架自身走 loadClass 加载，
  *   拦它可能破坏模块运行）。
  *
- * 局限（不要把本功能写成“已防住检测”）：高频方法上多挂两个 hook 本身会增加
- * ArtMethod 暴露；微信若用其它方式读栈（如 native 层、其它字符串）或在 8.0.79
- * 上改了检测点，本功能盖不住；只降低被栈扫描发现的可能，不保证不封号。
+ * 去留判断（防封新思路）：保留默认开。它只改进程内读栈的结果，不发任何请求、
+ * 不改任何上报字段；与已装应用列表不同，调用栈在服务端没有可比对的“真值”，
+ * 省略几帧不构成自证的伪造字段。残留风险：hook 高频的 getStackTrace 本身
+ * 会增加 ArtMethod 暴露；微信若用其它方式读栈（如 native 层、其它字符串）
+ * 或在 8.0.79 上改了检测点，本功能盖不住；只降低被栈扫描发现的可能。
+ *
+ * 挂载证据：首次真正过滤掉帧、首次拦住探测类名时各记一条日志；日志从未出现
+ * 即本功能在该机上一次也没起作用，不要只看“没崩溃”就当它生效。
  */
 @Feature(
     name = "清理调用栈中的框架痕迹",
@@ -28,6 +34,8 @@ import com.Johnny.wcx.features.core.SwitchFeature
     description = "过滤调用栈里含 Xposed/LSPosed/模块包名的帧，并对框架探测类名返回找不到类"
 )
 object StackTraceScrubber : SwitchFeature() {
+
+    private const val TAG = "StackTraceScrubber"
 
     override val defaultEnabled: Boolean = true
 
@@ -43,6 +51,12 @@ object StackTraceScrubber : SwitchFeature() {
         "com.zte.heartyservice.SCC.FrameworkBridge"
     )
 
+    @Volatile
+    private var loggedFilter = false
+
+    @Volatile
+    private var loggedProbe = false
+
     override fun onEnable() {
         Throwable::class.reflekt().firstMethod {
             name = "getStackTrace"
@@ -56,6 +70,11 @@ object StackTraceScrubber : SwitchFeature() {
                     result = stack.filterNot { element ->
                         FRAME_MARKERS.any { marker -> element.className.contains(marker) }
                     }.toTypedArray()
+                    // 挂载证据（只记一次）：真正过滤到帧才记，日志出现即 hook 已生效。
+                    if (!loggedFilter) {
+                        loggedFilter = true
+                        WeLogger.i(TAG, "filtered framework frames from Throwable.getStackTrace()")
+                    }
                 }
             } catch (_: Throwable) {
                 // scrub 失败时保持原结果，不让清理逻辑本身导致崩溃
@@ -74,6 +93,10 @@ object StackTraceScrubber : SwitchFeature() {
                     result = stack.filterNot { element ->
                         FRAME_MARKERS.any { marker -> element.className.contains(marker) }
                     }.toTypedArray()
+                    if (!loggedFilter) {
+                        loggedFilter = true
+                        WeLogger.i(TAG, "filtered framework frames from Thread.getStackTrace()")
+                    }
                 }
             } catch (_: Throwable) {
                 // scrub 失败时保持原结果，不让清理逻辑本身导致崩溃
@@ -88,6 +111,11 @@ object StackTraceScrubber : SwitchFeature() {
                 val name = args.getOrNull(0) as? String
                 if (name != null && name in PROBE_CLASS_NAMES) {
                     throwable = ClassNotFoundException(name)
+                    // 挂载证据（只记一次）：真正拦住一次探测类名才记。
+                    if (!loggedProbe) {
+                        loggedProbe = true
+                        WeLogger.i(TAG, "blocked Class.forName probe: $name")
+                    }
                 }
             } catch (_: Throwable) {
                 // 探测拦截失败时放行原调用，不让拦截逻辑本身导致崩溃
