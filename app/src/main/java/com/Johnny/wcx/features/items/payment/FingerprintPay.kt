@@ -49,7 +49,7 @@ import android.security.keystore.UserNotAuthenticatedException
 import java.security.InvalidKeyException
 
 
-@Feature(name = "指纹支付", categories = ["红包与支付"], description = "使用指纹快捷确认支付")
+@Feature(name = "指纹支付", categories = ["红包与支付"], description = "使用指纹快捷确认支付（支付场景风控权重更高，默认关闭）")
 object FingerprintPay : ClickableFeature() {
 
     private const val TAG = "FingerprintPay"

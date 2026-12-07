@@ -8304,8 +8304,11 @@ internal fun newRedPacketTemplate(index: Int, sp: SharedPreferences): RedPacketR
         grabMode = sp.getInt(RedPacketSettings.KEY_GRAB_MODE, RedPacketSettings.DEFAULT_GRAB_MODE),
         delayMode = redPacketDelayModeFromPrefs(sp),
         delayMs = redPacketDelayMillisFromPrefs(sp),
-        randomMinMs = sp.getInt(RedPacketSettings.KEY_DELAY_RANDOM_MIN, 500).coerceAtLeast(0).toLong(),
-        randomMaxMs = sp.getInt(RedPacketSettings.KEY_DELAY_RANDOM_MAX, 3000).coerceAtLeast(0).toLong(),
+        // 防封：新建模板的随机延迟默认 800–2500ms（此前是 500–3000ms，且 delayMode
+        // 默认固定模式时这两个值根本不生效）。800–2500ms 是真人反应下限的工程估计，
+        // 不是微信公布的阈值。
+        randomMinMs = sp.getInt(RedPacketSettings.KEY_DELAY_RANDOM_MIN, 800).coerceAtLeast(0).toLong(),
+        randomMaxMs = sp.getInt(RedPacketSettings.KEY_DELAY_RANDOM_MAX, 2500).coerceAtLeast(0).toLong(),
         skipSelf = sp.getBoolean(RedPacketSettings.KEY_SKIP_SELF, false),
         listMode = 0,
         whitelist = "",
@@ -8552,7 +8555,9 @@ internal fun redPacketDelayModeFromPrefs(sp: SharedPreferences): Int {
         else -> if (redPacketDelayMillisFromPrefs(sp) > 0L) {
             RedPacketRuleConfig.DELAY_CUSTOM
         } else {
-            RedPacketRuleConfig.DELAY_FIXED
+            // 防封：未存过延迟模式时默认随机延迟（与旧版全局路径 legacyRule 的
+            // DELAY_RANDOM 800–2500ms 一致），此前默认是 DELAY_FIXED（0 延迟）。
+            RedPacketRuleConfig.DELAY_RANDOM
         }
     }
 }

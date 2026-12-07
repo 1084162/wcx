@@ -14,7 +14,8 @@ import com.Johnny.wcx.ui.utils.CameraIcon
 @Suppress("DEPRECATION")
 @Feature(name = "消息转圈", categories = ["朋友圈"], description = "将一些简单的消息转发到朋友圈")
 object ForwardMessagesToMoments : SwitchFeature(), WeChatMessageContextMenuApi.IMenuItemsProvider {
-    override val defaultEnabled: Boolean = true
+    // 防封收敛：默认关闭（朋友圈一键转发），需用户手动开启。
+    override val defaultEnabled: Boolean = false
 
     override fun onEnable() {
         WeChatMessageContextMenuApi.addProvider(this)

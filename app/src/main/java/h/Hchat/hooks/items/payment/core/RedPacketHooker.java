@@ -5,8 +5,11 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.text.TextUtils;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -447,6 +450,46 @@ public class RedPacketHooker {
         return u == 1 ? v * 1000L : v;
     }
 
+    // ---- 抢红包次数上限（按自然日/自然小时窗口计数，窗口滚动后自动清零） ----
+
+    private boolean grabCapReached() {
+        SharedPreferences sp = settings.getHostPreferences();
+        if (sp == null) return false;
+        try {
+            int dailyLimit = sp.getInt(RedPacketSettings.KEY_GRAB_DAILY_LIMIT, RedPacketSettings.DEFAULT_GRAB_DAILY_LIMIT);
+            int hourlyLimit = sp.getInt(RedPacketSettings.KEY_GRAB_HOURLY_LIMIT, RedPacketSettings.DEFAULT_GRAB_HOURLY_LIMIT);
+            String dayKey = new SimpleDateFormat("yyyyMMdd", Locale.US).format(new Date());
+            String hourKey = new SimpleDateFormat("yyyyMMddHH", Locale.US).format(new Date());
+            int dayCount = dayKey.equals(sp.getString(RedPacketSettings.KEY_GRAB_DAY_KEY, ""))
+                    ? sp.getInt(RedPacketSettings.KEY_GRAB_COUNT_DAY, 0) : 0;
+            int hourCount = hourKey.equals(sp.getString(RedPacketSettings.KEY_GRAB_HOUR_KEY, ""))
+                    ? sp.getInt(RedPacketSettings.KEY_GRAB_COUNT_HOUR, 0) : 0;
+            return dayCount >= dailyLimit || hourCount >= hourlyLimit;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private void recordGrabDispatched() {
+        SharedPreferences sp = settings.getHostPreferences();
+        if (sp == null) return;
+        try {
+            String dayKey = new SimpleDateFormat("yyyyMMdd", Locale.US).format(new Date());
+            String hourKey = new SimpleDateFormat("yyyyMMddHH", Locale.US).format(new Date());
+            int dayCount = dayKey.equals(sp.getString(RedPacketSettings.KEY_GRAB_DAY_KEY, ""))
+                    ? sp.getInt(RedPacketSettings.KEY_GRAB_COUNT_DAY, 0) : 0;
+            int hourCount = hourKey.equals(sp.getString(RedPacketSettings.KEY_GRAB_HOUR_KEY, ""))
+                    ? sp.getInt(RedPacketSettings.KEY_GRAB_COUNT_HOUR, 0) : 0;
+            sp.edit()
+                    .putString(RedPacketSettings.KEY_GRAB_DAY_KEY, dayKey)
+                    .putInt(RedPacketSettings.KEY_GRAB_COUNT_DAY, dayCount + 1)
+                    .putString(RedPacketSettings.KEY_GRAB_HOUR_KEY, hourKey)
+                    .putInt(RedPacketSettings.KEY_GRAB_COUNT_HOUR, hourCount + 1)
+                    .apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
     // ==================== 红包处理 ====================
 
     private void processDetectedRedBag(String source, String xml, String sender,
@@ -465,6 +508,19 @@ public class RedPacketHooker {
             state.finishDetectedPacket(nu);
             return;
         }
+        // 防封上限：按“已派发抢包次数”计（静默/UI 两路都在此处派发，计数点唯一）。
+        // 默认每天 50 个、每小时 10 个——产品侧保守值，不是微信公布的阈值。
+        // 计数的是派发次数，不是抢到次数；UI 路后续被过滤也算一次（取保守）。
+        if (grabCapReached()) {
+            logx(source + " 忽略: 已达抢红包次数上限（每天 "
+                    + getInt(RedPacketSettings.KEY_GRAB_DAILY_LIMIT, RedPacketSettings.DEFAULT_GRAB_DAILY_LIMIT)
+                    + " / 每小时 "
+                    + getInt(RedPacketSettings.KEY_GRAB_HOURLY_LIMIT, RedPacketSettings.DEFAULT_GRAB_HOURLY_LIMIT)
+                    + "），本小时/本日内不再抢");
+            state.finishDetectedPacket(nu);
+            return;
+        }
+        recordGrabDispatched();
         long delay = rule.nextDelayMillis();
         int grabMode = rule.getGrabMode();
         logx(source + " 红包: " + nu.substring(0, Math.min(30, nu.length()))

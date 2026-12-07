@@ -48,6 +48,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlin.random.Random
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.text.SimpleDateFormat
@@ -71,7 +72,8 @@ import java.util.Locale
     description = "列出全部关注的公众号，多选后批量取消关注（优先调用微信原生批量取关）"
 )
 object BatchUnsubscribeOfficialAccounts : ClickableFeature(), IResolveDex {
-    override val defaultEnabled: Boolean = true
+    // 防封收敛：默认关闭（公众号批量取关（服务端操作）），需用户手动开启。
+    override val defaultEnabled: Boolean = false
 
     private const val TAG = "BatchUnsubscribeOfficialAccounts"
 
@@ -85,6 +87,11 @@ object BatchUnsubscribeOfficialAccounts : ClickableFeature(), IResolveDex {
 
     private const val CONCURRENCY = 2
     private const val PACE_MS = 60L
+
+    /** 操作间隔抖动：基础值 × 0.7–1.5 随机，避免固定间隔的机器特征。 */
+    private fun jitteredPaceMs(): Long =
+        (PACE_MS * (0.7 + Random.nextDouble() * 0.8)).toLong()
+
     private const val TOTAL_TIMEOUT_MS = 5 * 60 * 1000L
 
     /** 原生取关提交后等多久再回头核对（微信是异步 netscene）。 */
@@ -496,7 +503,7 @@ object BatchUnsubscribeOfficialAccounts : ClickableFeature(), IResolveDex {
                     }
                     if (ok) done++ else failed++
                     state.processed.value = done + failed
-                    delay(PACE_MS)
+                    delay(jitteredPaceMs())
                 }
             }
             true

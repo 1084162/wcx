@@ -22,7 +22,7 @@ import com.Johnny.wcx.utils.WeLogger
 import org.json.JSONArray
 import org.json.JSONObject
 
-@Feature(name = "修改转账显示余额", categories = ["红包与支付"], description = "伪装转账时显示的余额文字")
+@Feature(name = "修改转账显示余额", categories = ["红包与支付"], description = "伪装转账时显示的余额文字（支付场景风控权重更高，默认关闭）")
 object ModifyTransferWalletBalanceDisplay : ClickableFeature(), IWePacketInterceptor {
 
     private const val TAG = "ModifyTransferWalletBalanceDisplay"

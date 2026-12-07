@@ -55,7 +55,8 @@ object GroupCheckIn : ClickableFeature(), WeDatabaseListenerApi.IInsertListener 
     private const val TAG = "GroupCheckIn"
 
     /** 纯手动 / 空名单即不生效的功能，默认开启，避免用户以为没装。 */
-    override val defaultEnabled: Boolean = true
+    // 防封收敛：默认关闭（群内自动回复（打卡）），需用户手动开启。
+    override val defaultEnabled: Boolean = false
 
     private const val KEY_GROUPS = "group_checkin_groups"
     private const val KEY_WORDS = "group_checkin_words"

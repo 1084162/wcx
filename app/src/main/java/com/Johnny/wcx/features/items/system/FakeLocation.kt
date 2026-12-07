@@ -84,6 +84,35 @@ object FakeLocation : ClickableFeature(), IResolveDex {
         wechatPickerHooked = false
     }
 
+    // 防封：首次开启弹风险提示。虚拟定位是微信官方点名的违规行为，且本功能只改
+    // Location，不改基站/Wi-Fi/传感器，位置与网络轨迹不一致可能被交叉校验发现。
+    override fun onBeforeToggle(newState: Boolean, context: Context): Boolean {
+        if (newState) {
+            showComposeDialog(context) {
+                AlertDialogContent(
+                    title = { Text("风险提示") },
+                    text = {
+                        Text(
+                            "微信《可接受使用政策》7.2 禁止使用自动化软件、未授权第三方软件" +
+                                "修改或干扰微信；虚拟定位属于官方点名的违规行为，可能导致功能受限或封号，" +
+                                "且只改定位不改基站/Wi-Fi 会留下不一致的轨迹。是否继续开启？"
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            applyToggle(true)
+                            onDismiss()
+                        }) { Text("确定开启") }
+                    },
+                    dismissButton = { TextButton(onDismiss) { Text("取消") } }
+                )
+            }
+            return false
+        }
+
+        return true
+    }
+
     override fun onClick(context: ComponentActivity) {
         showLocationPickerChooser(context)
     }

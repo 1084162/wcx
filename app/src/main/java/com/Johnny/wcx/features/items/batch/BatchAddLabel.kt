@@ -35,15 +35,17 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 
 @Feature(
     name = "批量打标签",
     categories = ["批量操作"],
-    description = "为选中的多个好友追加同一个标签, 可选择已有标签或新建, 请求会自动间隔以规避服务器风控"
+    description = "为选中的多个好友追加同一个标签, 可选择已有标签或新建, 发送间隔带随机抖动"
 )
 object BatchAddLabel : ClickableFeature() {
-    override val defaultEnabled: Boolean = true
+    // 防封收敛：默认关闭（批量打标签（服务端操作）），需用户手动开启。
+    override val defaultEnabled: Boolean = false
 
     private const val TAG = "BatchAddLabel"
 
@@ -51,6 +53,10 @@ object BatchAddLabel : ClickableFeature() {
 
     /** Space out label modifications to avoid hammering the netscene dispatcher. */
     private const val MODIFY_INTERVAL_MS = 1000L
+
+    /** 操作间隔抖动：基础值 × 0.7–1.5 随机，避免固定间隔的机器特征。 */
+    private fun jitteredIntervalMs(): Long =
+        (MODIFY_INTERVAL_MS * (0.7 + Random.nextDouble() * 0.8)).toLong()
 
     override fun onClick(context: ComponentActivity) {
         val friends = WeDatabaseApi.getFriends()
@@ -164,7 +170,7 @@ object BatchAddLabel : ClickableFeature() {
                         }
                         WeLogger.i(TAG, "labeled $wxId with $labelName (${index + 1}/$total)")
                         completed.intValue++
-                        if (index < total - 1) delay(MODIFY_INTERVAL_MS.milliseconds)
+                        if (index < total - 1) delay(jitteredIntervalMs().milliseconds)
                     }
 
                     done = true

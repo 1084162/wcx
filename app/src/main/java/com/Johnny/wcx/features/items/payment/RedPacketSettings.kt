@@ -70,8 +70,11 @@ internal object RedPacketSettings {
     @Serializable
     data class DelayRule(
         val enabled: Boolean = true,
-        val baseMs: String = "500",
-        val randomRangeMs: String = "300"
+        // 防封：默认 800–2500ms 随机（base 1650 ± 850）。此前 base 500 ± 300，
+        // 即 200–800ms，亚秒级反应不像真人。注意：本配置目前没有调用方（实际抢红包
+        // 走 Hchat 引擎），改默认值是为与引擎保持一致。
+        val baseMs: String = "1650",
+        val randomRangeMs: String = "850"
     )
 
     @Serializable

@@ -31,7 +31,7 @@ import com.Johnny.wcx.utils.reflection.bool
 import java.math.BigDecimal
 import java.math.RoundingMode
 
-@Feature(name = "修改显示余额", categories = ["红包与支付"], description = "伪装钱包余额文字\n零钱与零钱通分开设置：各自支持固定文本或实时增减（发红包后自动变化）")
+@Feature(name = "修改显示余额", categories = ["红包与支付"], description = "伪装钱包余额文字\n零钱与零钱通分开设置：各自支持固定文本或实时增减（发红包后自动变化）（支付场景风控权重更高，默认关闭）")
 object ModifyWalletBalanceDisplay : ClickableFeature(), IResolveDex {
 
     /** 零钱 */

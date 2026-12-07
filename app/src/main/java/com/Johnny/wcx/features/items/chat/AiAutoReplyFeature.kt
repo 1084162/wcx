@@ -48,7 +48,7 @@ import java.util.concurrent.ConcurrentHashMap
 @Feature(
     name = "AI 自动回复",
     categories = ["API"],
-    description = "对开启了自动回复的好友，收到消息后由 AI 代回一条（按好友开关，仅单聊文字）",
+    description = "对开启了自动回复的好友，收到消息后由 AI 代回一条（按好友开关，仅单聊文字）。自动回复属微信官方点名的违规行为，存在封号风险，默认按好友关闭；本功能是 ApiFeature，没有总开关，风险提示见设置说明",
 )
 object AiAutoReplyFeature : ApiFeature(), WeDatabaseListenerApi.IInsertListener {
 

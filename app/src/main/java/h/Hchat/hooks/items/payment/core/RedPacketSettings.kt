@@ -91,6 +91,17 @@ class RedPacketSettings @JvmOverloads constructor(
         const val KEY_BLOCK_NEW_GROUP_ENABLE = "hb_block_new_group_enable"
         const val KEY_BLOCK_NEW_GROUP_KNOWN = "hb_block_new_group_known"
         const val KEY_CHECK_TIMES = "hb_check_times"
+        // 防封：抢红包次数上限（产品侧保守值，不是微信公布的阈值，微信从未公布过
+        // 具体数字）。默认每天 50 个、每小时 10 个，超限后当天/当小时内不再抢。
+        // 可改：直接改这两个 prefs 键 hb_grab_daily_limit / hb_grab_hourly_limit 的值。
+        const val KEY_GRAB_DAILY_LIMIT = "hb_grab_daily_limit"
+        const val KEY_GRAB_HOURLY_LIMIT = "hb_grab_hourly_limit"
+        const val DEFAULT_GRAB_DAILY_LIMIT = 50
+        const val DEFAULT_GRAB_HOURLY_LIMIT = 10
+        const val KEY_GRAB_COUNT_DAY = "hb_grab_count_day_v1"
+        const val KEY_GRAB_DAY_KEY = "hb_grab_day_key_v1"
+        const val KEY_GRAB_COUNT_HOUR = "hb_grab_count_hour_v1"
+        const val KEY_GRAB_HOUR_KEY = "hb_grab_hour_key_v1"
         const val KEY_WISH_ENABLE = "hb_wish_enable"
         const val KEY_WISH_TEXT = "hb_wish_text"
         const val KEY_WISH_RANDOM = "hb_wish_random"

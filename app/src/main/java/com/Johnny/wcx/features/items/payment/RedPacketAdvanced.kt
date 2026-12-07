@@ -79,10 +79,14 @@ object RedPacketAdvanced {
     private var kwExcludeValue by WePrefs.prefOption(KEY_KW_EXCLUDE, "")
     private var delaySecondModeValue by WePrefs.prefOption(KEY_DELAY_SECOND_MODE, false)
 
-    private var delayMinPrivateValue by WePrefs.prefOption(KEY_DELAY_MIN_PRIVATE, "200")
-    private var delayMaxPrivateValue by WePrefs.prefOption(KEY_DELAY_MAX_PRIVATE, "500")
-    private var delayMinGroupValue by WePrefs.prefOption(KEY_DELAY_MIN_GROUP, "300")
-    private var delayMaxGroupValue by WePrefs.prefOption(KEY_DELAY_MAX_GROUP, "800")
+    // 防封：默认延迟 800–2500ms 随机（私聊/群聊一致）。此前私聊默认 200–500ms、
+    // 群聊 300–800ms，亚秒级反应不像真人。800–2500ms 是真人反应下限的工程估计，
+    // 不是微信公布的阈值。注意：本文件目前没有调用方（实际抢红包走 Hchat 引擎），
+    // 改默认值是为与引擎保持一致，避免将来接上时沿用旧的快延迟。
+    private var delayMinPrivateValue by WePrefs.prefOption(KEY_DELAY_MIN_PRIVATE, "800")
+    private var delayMaxPrivateValue by WePrefs.prefOption(KEY_DELAY_MAX_PRIVATE, "2500")
+    private var delayMinGroupValue by WePrefs.prefOption(KEY_DELAY_MIN_GROUP, "800")
+    private var delayMaxGroupValue by WePrefs.prefOption(KEY_DELAY_MAX_GROUP, "2500")
 
     private var whitelistValue by WePrefs.prefOption(KEY_WHITELIST, emptySet<String>())
     private var blacklistValue by WePrefs.prefOption(KEY_BLACKLIST, emptySet<String>())
@@ -170,11 +174,11 @@ object RedPacketAdvanced {
         val rawMin: Long
         val rawMax: Long
         if (isGroup) {
-            rawMin = delayMinGroupValue.toLongOrNull() ?: 300L
-            rawMax = delayMaxGroupValue.toLongOrNull() ?: 800L
+            rawMin = delayMinGroupValue.toLongOrNull() ?: 800L
+            rawMax = delayMaxGroupValue.toLongOrNull() ?: 2500L
         } else {
-            rawMin = delayMinPrivateValue.toLongOrNull() ?: 200L
-            rawMax = delayMaxPrivateValue.toLongOrNull() ?: 500L
+            rawMin = delayMinPrivateValue.toLongOrNull() ?: 800L
+            rawMax = delayMaxPrivateValue.toLongOrNull() ?: 2500L
         }
 
         val scale = if (delaySecondModeValue) 1000L else 1L

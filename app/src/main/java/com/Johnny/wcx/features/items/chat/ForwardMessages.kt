@@ -32,7 +32,8 @@ import kotlinx.coroutines.withContext
 )
 object ForwardMessages : SwitchFeature(),
     WeChatMessageContextMenuApi.IMenuItemsProvider {
-    override val defaultEnabled: Boolean = true
+    // 防封收敛：默认关闭（一键转发（批量转发）），需用户手动开启。
+    override val defaultEnabled: Boolean = false
 
     private const val TAG = "ForwardMessages"
 

@@ -13,6 +13,11 @@ import com.Johnny.wcx.utils.HostInfo
 
 @Feature(name = "禁止微信检测 Xposed", categories = ["系统与隐私"], description = "防止微信检测 Xposed 框架是否存在")
 object PreventXposedDetection : SwitchFeature(), IResolveDex {
+    // 防封收敛：默认开启。它只盖住已证实的 C1 布尔检查方法（DexKit 按
+    // "com.zte.heartyservice.SCC.FrameworkBridge" 字符串定位，allowFailure；
+    // 8.0.79 上若定位失败则静默不生效，不保证能拦住检测）。
+    // 通用栈扫描另由 StackTraceScrubber 覆盖。
+    override val defaultEnabled: Boolean = true
 
     private val methodCheckStackTraceElements by dexMethod(allowFailure = true) {
         searchPackages("com.tencent.mm.app")

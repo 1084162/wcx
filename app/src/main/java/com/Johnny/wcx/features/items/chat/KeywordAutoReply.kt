@@ -2,6 +2,7 @@ package com.Johnny.wcx.features.items.chat
 
 import android.annotation.SuppressLint
 import android.content.ContentValues
+import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -116,6 +117,34 @@ object KeywordAutoReply : ClickableFeature(), WeDatabaseListenerApi.IInsertListe
 
     // 冷却记录：talker -> 上次回复时间戳
     private val cooldownMap = mutableMapOf<String, Long>()
+
+    // 防封：首次开启弹风险提示。自动回复是微信官方点名的违规行为。
+    override fun onBeforeToggle(newState: Boolean, context: Context): Boolean {
+        if (newState) {
+            showComposeDialog(context) {
+                AlertDialogContent(
+                    title = { Text("风险提示") },
+                    text = {
+                        Text(
+                            "微信《可接受使用政策》7.2 禁止使用自动化软件、未授权第三方软件" +
+                                "修改或干扰微信；自动回复属于官方点名的违规行为，可能导致功能受限或封号。" +
+                                "是否继续开启？"
+                        )
+                    },
+                    confirmButton = {
+                        Button(onClick = {
+                            applyToggle(true)
+                            onDismiss()
+                        }) { Text("确定开启") }
+                    },
+                    dismissButton = { TextButton(onDismiss) { Text("取消") } }
+                )
+            }
+            return false
+        }
+
+        return true
+    }
 
     private fun getPrivateRules(): List<KeywordRule> {
         return runCatching {

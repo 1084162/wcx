@@ -15,6 +15,10 @@ import kotlin.io.path.deleteRecursively
 
 @Feature(name = "禁用微信热更新", categories = ["系统与隐私"], description = "禁止微信热更新, 避免被强制更新到不兼容版本")
 object DisableHostHotUpdates : SwitchFeature() {
+    // 防封：保持默认开启。家长研究要求关掉 Tinker 热更新（C1 检出后的处置链会清理并
+    // 禁用 Tinker，热更新也可能把微信推到模块不兼容的版本）；补充研究建议默认关的
+    // 理由（“旧版客户端在服务端看来不自然”）在其自己的未证实清单里，无代码或官方
+    // 依据，故不采纳。分歧见防封汇报的争议栏。
     override val defaultEnabled: Boolean = true
 
     private val componentNames = listOf(

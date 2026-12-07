@@ -51,7 +51,8 @@ import java.util.concurrent.atomic.AtomicLong
     description = "跳过小程序激励广告: 广告展示后立即视为看完并发放奖励"
 )
 object SkipRewardedAds : SwitchFeature(), IResolveDex {
-    override val defaultEnabled: Boolean = true
+    // 防封收敛：默认关闭（伪造广告看完奖励信号），需用户手动开启。
+    override val defaultEnabled: Boolean = false
 
     private const val TAG = "SkipRewardedAds"
     private const val SESSION_WINDOW_MS = 30_000L

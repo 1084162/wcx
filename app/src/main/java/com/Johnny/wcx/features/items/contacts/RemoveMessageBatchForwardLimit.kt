@@ -8,7 +8,8 @@ import com.Johnny.wcx.utils.WeLogger
 
 @Feature(name = "移除消息批量转发限制", categories = ["联系人与群组"], description = "移除消息多选目标的 9 个数量限制")
 object RemoveMessageBatchForwardLimit : SwitchFeature() {
-    override val defaultEnabled: Boolean = true
+    // 防封收敛：默认关闭（解除批量转发上限），需用户手动开启。
+    override val defaultEnabled: Boolean = false
 
     private const val TAG = "RemoveMessageBatchForwardLimit"
 

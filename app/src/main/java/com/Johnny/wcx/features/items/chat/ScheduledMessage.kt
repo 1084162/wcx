@@ -67,6 +67,7 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CancellationException
+import kotlin.random.Random
 import kotlin.io.path.absolutePathString
 
 @Feature(
@@ -239,7 +240,8 @@ object ScheduledMessage : ClickableFeature() {
         if (delayMs <= 0) return
         val job = CoroutineScope(Dispatchers.IO).launch {
             try {
-                delay(delayMs)
+                // 防封：触发时刻加 ±120 秒随机抖动，避免每天整点/整分准时发送的机器特征。
+                delay((delayMs + Random.nextLong(-120_000L, 120_001L)).coerceAtLeast(0L))
                 handleScheduleTrigger(schedule.id)
             } catch (e: CancellationException) {
                 // 任务被取消（停用/删除/重设闹钟）
@@ -316,7 +318,8 @@ object ScheduledMessage : ClickableFeature() {
                 schedule.segments.forEachIndexed { index, segment ->
                     sendSegment(schedule.talker, segment)
                     if (index < schedule.segments.size - 1) {
-                        delay(500)
+                        // 防封：多段消息间隔抖动 500ms × 0.7–1.5，避免固定间隔。
+                        delay((500 * (0.7 + Random.nextDouble() * 0.8)).toLong())
                     }
                 }
             } else {

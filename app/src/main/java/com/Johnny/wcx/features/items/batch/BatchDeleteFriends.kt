@@ -19,14 +19,16 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.random.Random
 
 @Feature(
     name = "批量删除好友",
     categories = ["批量操作"],
-    description = "选择多个好友后一次性删除, 请求会自动间隔以规避服务器风控"
+    description = "选择多个好友后一次性删除, 发送间隔带随机抖动"
 )
 object BatchDeleteFriends : ClickableFeature() {
-    override val defaultEnabled: Boolean = true
+    // 防封收敛：默认关闭（批量删好友），需用户手动开启。
+    override val defaultEnabled: Boolean = false
 
     private const val TAG = "BatchDeleteFriends"
 
@@ -34,6 +36,10 @@ object BatchDeleteFriends : ClickableFeature() {
 
     /** Space out deletions to avoid WeChat's server-side rate limiting. */
     private const val DELETE_INTERVAL_MS = 1500L
+
+    /** 操作间隔抖动：基础值 × 0.7–1.5 随机，避免固定间隔的机器特征。 */
+    private fun jitteredIntervalMs(): Long =
+        (DELETE_INTERVAL_MS * (0.7 + Random.nextDouble() * 0.8)).toLong()
 
     override fun onClick(context: ComponentActivity) {
         val friends = WeDatabaseApi.getFriends()
@@ -85,7 +91,7 @@ object BatchDeleteFriends : ClickableFeature() {
             wxIds.forEachIndexed { index, wxId ->
                 if (WeContactApi.deleteContact(wxId, mode)) success++
                 WeLogger.i(TAG, "deleted contact $wxId ($success/${wxIds.size})")
-                if (index < wxIds.size - 1) delay(DELETE_INTERVAL_MS)
+                if (index < wxIds.size - 1) delay(jitteredIntervalMs())
             }
 
             showToastSuspend(

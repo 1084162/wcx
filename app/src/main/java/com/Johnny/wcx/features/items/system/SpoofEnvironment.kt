@@ -9,6 +9,9 @@ import com.Johnny.wcx.features.core.SwitchFeature
 
 @Feature(name = "环境伪装", categories = ["系统与隐私"], description = "伪装未启用 ADB, 开发者选项或 VPN, 可能有助于通过人脸等场景下的环境安全性检测")
 object SpoofEnvironment : SwitchFeature(), IResolveDex {
+    // 防封：保持默认关闭。它只改 Java 层 Settings/VPN 判断，不改 native 层系统属性、
+    // 基站/Wi-Fi 信息，会造出 Java 与 native 不一致的指纹，反而可能被交叉校验发现。
+    // 默认关闭，需用户手动开启。
 
     override fun onEnable() {
         Settings.Global::class.reflekt()

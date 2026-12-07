@@ -49,7 +49,8 @@ import kotlin.io.path.writeText
     description = "通过转账接口获取并显示群成员的实名尾字"
 )
 object DisplayGroupMemberRealNamesLastChar : ClickableFeature(), IContactInfoProvider {
-    override val defaultEnabled: Boolean = true
+    // 防封收敛：默认关闭（经转账接口取实名信息（支付相关接口）），需用户手动开启。
+    override val defaultEnabled: Boolean = false
 
     private const val TAG = "DisplayGroupMemberRealNamesLastChar"
 

@@ -6,7 +6,7 @@ import com.Johnny.wcx.features.core.Feature
 import com.Johnny.wcx.features.core.SwitchFeature
 import com.Johnny.wcx.utils.WeLogger
 
-@Feature(name = "允许领取私聊红包", categories = ["红包与支付"], description = "允许打开私聊中自己发出的红包\n可能导致发送红包提示「请求不成功」")
+@Feature(name = "允许领取私聊红包", categories = ["红包与支付"], description = "允许打开私聊中自己发出的红包\n可能导致发送红包提示「请求不成功」（支付场景风控权重更高，默认关闭）")
 object AllowPrivateChatReceiveOutgoingRedPackets : SwitchFeature() {
 
     private const val TAG = "AllowPrivateChatReceiveOutgoingRedPackets"

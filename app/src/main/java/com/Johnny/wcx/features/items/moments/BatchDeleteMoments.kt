@@ -78,6 +78,7 @@ import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
+import kotlin.random.Random
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -120,7 +121,8 @@ import androidx.compose.ui.text.style.TextOverflow
     description = "按年份或数量批量删除自己发布的朋友圈\n自动识别删除参数 · 节流执行 · 支持中止"
 )
 object BatchDeleteMoments : ClickableFeature(), IResolveDex {
-    override val defaultEnabled: Boolean = true
+    // 防封收敛：默认关闭（批量删朋友圈（服务端操作）），需用户手动开启。
+    override val defaultEnabled: Boolean = false
 
     /**
      * 纯操作型功能：点进去直接扫描/删除，不需要外层开关（用户反馈）。
@@ -1378,7 +1380,7 @@ object BatchDeleteMoments : ClickableFeature(), IResolveDex {
                         onProgress(index, queue.size, "第 ${index / options.batchSize} 批完成，暂停 ${options.batchPauseMs / 1000}s")
                         sleepSafe(options.batchPauseMs)
                     }
-                    if (index > 0) sleepSafe(options.intervalMs)
+                    if (index > 0) sleepSafe(jitteredIntervalMs(options.intervalMs))
 
                     if (cancelRequested) {
                         cancelled = true
@@ -1479,6 +1481,10 @@ object BatchDeleteMoments : ClickableFeature(), IResolveDex {
             Thread.sleep(minOf(500L, (end - System.currentTimeMillis()).coerceAtLeast(1L)))
         }
     }
+
+    /** 删除间隔抖动：基础值 × 0.7–1.5 随机，避免固定间隔的机器特征。 */
+    private fun jitteredIntervalMs(baseMs: Long): Long =
+        (baseMs * (0.7 + Random.nextDouble() * 0.8)).toLong()
 
     /**
      * 删除一条，阻塞等待结果。

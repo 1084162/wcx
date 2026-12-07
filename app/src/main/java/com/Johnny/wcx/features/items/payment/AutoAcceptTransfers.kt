@@ -40,7 +40,7 @@ import com.Johnny.wcx.utils.android.showToast
 import kotlin.concurrent.thread
 import kotlin.random.Random
 
-@Feature(name = "自动接收转账", categories = ["红包与支付"], description = "监听消息并自动接收转账")
+@Feature(name = "自动接收转账", categories = ["红包与支付"], description = "监听消息并自动接收转账（支付场景风控权重更高，默认关闭）")
 object AutoAcceptTransfers : ClickableFeature(), WeDatabaseListenerApi.IInsertListener {
 
     private const val TAG = "AutoAcceptTransfers"

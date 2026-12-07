@@ -20,6 +20,7 @@ import com.Johnny.wcx.features.api.core.WeMessageApi
 import com.Johnny.wcx.features.api.core.models.IWeContact
 import com.Johnny.wcx.features.core.ClickableFeature
 import com.Johnny.wcx.features.core.Feature
+import com.Johnny.wcx.preferences.WePrefs
 import com.Johnny.wcx.ui.content.AlertDialogContent
 import com.Johnny.wcx.ui.content.Button
 import com.Johnny.wcx.ui.content.ContactsSelector
@@ -33,12 +34,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 
 @Feature(
     name = "群发消息",
     categories = ["批量操作"],
-    description = "编写一条文本或卡片消息, 选择多个好友或群聊后批量发送, 请求会自动间隔以规避服务器风控"
+    description = "编写一条文本或卡片消息, 选择多个好友或群聊后批量发送, 发送间隔带随机抖动, 每日有发送上限"
 )
 object MassSendMessage : ClickableFeature() {
 
@@ -46,8 +49,19 @@ object MassSendMessage : ClickableFeature() {
 
     override val noSwitchWidget = true
 
-    /** Space out sends to avoid WeChat's server-side rate limiting. */
+    /** 发送间隔基础值；实际间隔 = 基础值 × 0.7–1.5 随机抖动，不用固定间隔。 */
     private const val SEND_INTERVAL_MS = 800L
+
+    /**
+     * 产品侧保守上限：每天最多群发 50 人次。不是微信公布的阈值（微信从未公布过
+     * 具体数字），只是把单日批量发送量收敛在较低水平；超限后当天不再发送。
+     */
+    private const val DAILY_LIMIT = 50
+    private const val PREF_DAY_KEY = "mass_send_day_key"
+    private const val PREF_DAY_COUNT = "mass_send_count_day"
+
+    /** 本功能没有设置页开关，首次使用时弹风险提示（以 WePrefs 记一次确认）。 */
+    private const val PREF_RISK_ACK = "mass_send_risk_acknowledged"
 
     private enum class SendMode(val displayName: String, val hint: String, val label: String) {
         TEXT("文本消息", "编写要群发的文本消息, 点击「选择对象」挑选发送目标", "消息内容"),
@@ -55,6 +69,33 @@ object MassSendMessage : ClickableFeature() {
     }
 
     override fun onClick(context: ComponentActivity) {
+        if (!WePrefs.getBoolOrDef(PREF_RISK_ACK, false)) {
+            showComposeDialog(context) {
+                AlertDialogContent(
+                    title = { Text("风险提示") },
+                    text = {
+                        Text(
+                            "微信《可接受使用政策》7.2 禁止使用自动化软件、未授权第三方软件" +
+                                "修改或干扰微信；群发属于官方点名的违规行为，可能导致功能受限或封号。" +
+                                "继续使用即表示你已知晓该风险。"
+                        )
+                    },
+                    confirmButton = {
+                        Button(onClick = {
+                            WePrefs.putBool(PREF_RISK_ACK, true)
+                            onDismiss()
+                            openSendDialog(context)
+                        }) { Text("已知晓，继续") }
+                    },
+                    dismissButton = { TextButton(onDismiss) { Text("取消") } }
+                )
+            }
+            return
+        }
+        openSendDialog(context)
+    }
+
+    private fun openSendDialog(context: ComponentActivity) {
         val contacts = WeDatabaseApi.getFriends() + WeDatabaseApi.getGroups()
 
         showComposeDialog(context) {
@@ -147,10 +188,29 @@ object MassSendMessage : ClickableFeature() {
 
     private fun sendToAll(wxIds: Set<String>, mode: SendMode, text: String) {
         CoroutineScope(Dispatchers.IO).launch {
-            showToastSuspend("正在群发到 ${wxIds.size} 个对象...")
+            val today = LocalDate.now().toString()
+            val sentToday = if (WePrefs.getStringOrDef(PREF_DAY_KEY, "") == today) {
+                WePrefs.getIntOrDef(PREF_DAY_COUNT, 0)
+            } else {
+                0
+            }
+            val remaining = (DAILY_LIMIT - sentToday).coerceAtLeast(0)
+            if (remaining <= 0) {
+                showToastSuspend("今日群发已达上限（每天 $DAILY_LIMIT 人次），请明天再发")
+                return@launch
+            }
+            val targets = wxIds.take(remaining)
+
+            showToastSuspend(
+                if (targets.size < wxIds.size) {
+                    "正在群发到 ${targets.size} 个对象（今日剩余额度 ${targets.size} 人次）..."
+                } else {
+                    "正在群发到 ${targets.size} 个对象..."
+                }
+            )
 
             var success = 0
-            wxIds.forEachIndexed { index, wxId ->
+            targets.forEachIndexed { index, wxId ->
                 val sent = runCatching {
                     when (mode) {
                         SendMode.TEXT -> WeMessageApi.sendText(wxId, text)
@@ -160,14 +220,22 @@ object MassSendMessage : ClickableFeature() {
                     WeLogger.e(TAG, "failed to send message to $wxId", it)
                     false
                 }
-                if (sent) success++
-                if (index < wxIds.size - 1) delay(SEND_INTERVAL_MS.milliseconds)
+                if (sent) {
+                    success++
+                    WePrefs.putString(PREF_DAY_KEY, today)
+                    WePrefs.putInt(PREF_DAY_COUNT, sentToday + success)
+                }
+                if (index < targets.size - 1) delay(jitteredIntervalMs().milliseconds)
             }
 
             showToastSuspend(
-                if (success == wxIds.size) "已群发到 ${wxIds.size} 个对象"
-                else "已群发到 $success/${wxIds.size} 个对象"
+                if (success == targets.size) "已群发到 ${targets.size} 个对象"
+                else "已群发到 $success/${targets.size} 个对象"
             )
         }
     }
+
+    /** 发送间隔抖动：基础值 × 0.7–1.5 随机，避免固定间隔的机器特征。 */
+    private fun jitteredIntervalMs(): Long =
+        (SEND_INTERVAL_MS * (0.7 + Random.nextDouble() * 0.8)).toLong()
 }
