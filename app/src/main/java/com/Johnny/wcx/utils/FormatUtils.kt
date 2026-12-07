@@ -31,3 +31,11 @@ fun formatEpoch(epochMs: Long, pattern: String): String {
 
     return formatter.format(Instant.ofEpochMilli(epochMs))
 }
+
+/**
+ * 微信 createTime 的单位不统一：同一微信版本在不同库上见过秒（10 位）与毫秒（13 位）
+ * 两种（见 WeDatabaseApi.messageTimeScale）。按毫秒算秒值会显示成 1970 年，
+ * 按秒算毫秒值相对时间会错几个数量级；按量级归一化成毫秒再用。
+ */
+fun normalizeEpochMillis(epoch: Long): Long =
+    if (epoch > 100_000_000_000L) epoch else epoch * 1000

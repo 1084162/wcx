@@ -52,6 +52,7 @@ import com.Johnny.wcx.ui.utils.showComposeDialog
 import com.Johnny.wcx.utils.android.isDarkMode
 import com.Johnny.wcx.utils.android.showToast
 import com.Johnny.wcx.utils.formatEpoch
+import com.Johnny.wcx.utils.normalizeEpochMillis
 
 
 @Feature(name = "消息时间增强", categories = ["聊天"], description = "显示精确消息发送时间并允许显示更多详情")
@@ -69,9 +70,12 @@ object MessageTimeEnhancements : ClickableFeature(),
 
     private var timeFormat by prefOption("msg_time_pattern", "yyyy/MM/dd HH:mm:ss")
     private var textSize by prefOption("msg_time_text_size", 11)
-    private var displayFormat by prefOption("msg_time_display_format", $$"$time | $type")
+    private var displayFormat by prefOption("msg_time_display_format", $$"$time")
     private var isAlwaysCentered by prefOption("msg_time_always_centered", false)
-    private var isAlwaysVisible by prefOption("msg_time_always_visible", false)
+    // 默认强制显示每条消息的时间：微信自己只在间隔较久的消息上显示时间行，
+    // 旧默认 false 时本功能只改写那几行的时间文本，其余消息完全看不到时间，
+    // 看起来就是「开了等于没开」。没进过设置弹窗的用户直接按新默认生效。
+    private var isAlwaysVisible by prefOption("msg_time_always_visible", true)
     private var textColorLight by prefOption("msg_time_color_light", "gray")
     private var textColorDark by prefOption("msg_time_color_dark", "gray")
 
@@ -79,12 +83,12 @@ object MessageTimeEnhancements : ClickableFeature(),
         var result = displayFormat
 
         if (result.contains($$"$time")) {
-            val timeStr = formatEpoch(msgInfo.createTime, timeFormat)
+            val timeStr = formatEpoch(normalizeEpochMillis(msgInfo.createTime), timeFormat)
             result = result.replace($$"$time", timeStr)
         }
 
         if (result.contains($$"$relativeTime")) {
-            val createTime = msgInfo.createTime
+            val createTime = normalizeEpochMillis(msgInfo.createTime)
             val zoneId = java.time.ZoneId.systemDefault()
             val epochDay = java.time.LocalDate.now(zoneId).toEpochDay() -
                     java.time.Instant.ofEpochMilli(createTime).atZone(zoneId).toLocalDate().toEpochDay()
