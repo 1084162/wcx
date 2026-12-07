@@ -1210,6 +1210,9 @@ private fun VoicePanelContent(
                         )
                     }
 
+                    // 安全版：TTS 目的地已移除，不可达；仅为满足 when 穷尽
+                    VoiceDestination.TTS -> Unit
+
                     VoiceDestination.ONLINE -> OnlineVoiceContent(
                         provider = provider,
                         state = visibleProviderState,
