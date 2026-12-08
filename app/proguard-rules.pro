@@ -4,10 +4,17 @@
 -keep class io.github.libxposed.** { *; }
 -keep class com.Johnny.wcx.entry.** { *; }
 -keep class com.Johnny.wcx.application.** { *; }
+# v5：模块入口类按名发现（assets/xposed_init 里写的是全限定类名，R8 看不到
+# 这处引用；目前 HchatBootstrap 里的代码引用也兜着，但显式 keep 才保险）。
+-keep class com.Johnny.wcx.loader.entry.** { *; }
 
 # ─── Feature / Hook Classes ─────────────────────────────────────────
-# Keep class structure (for reflection/Xposed callback) but allow obfuscation
--keep class com.Johnny.wcx.features.** { *; }
+# v5：功能类允许 R8 混淆改名（降静态扫描面）。安全依据：功能由 KSP 在编译期
+# 生成 FeaturesProvider.ALL_HOOK_ITEMS 直接引用对象，不按类名运行时查找；
+# 开关状态按 @Feature 的中文显示名存取，不按类名；代码里没有对功能类名的
+# Class.forName/simpleName 查找（只有日志用的 simpleName）。入口类、脚本子
+# 系统（h.Hchat.**，脚本运行时按原始类名解析）仍全量 keep，不动。
+-keep,allowobfuscation class com.Johnny.wcx.features.** { *; }
 -keep,allowobfuscation class com.Johnny.wcx.hooks.** { *; }
 -keep,allowobfuscation class com.Johnny.wcx.datas.** { *; }
 

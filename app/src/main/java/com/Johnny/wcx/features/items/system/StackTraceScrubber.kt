@@ -18,6 +18,9 @@ import com.Johnny.wcx.utils.WeLogger
  * - Class.forName(String)：请求 XposedBridge 或 FrameworkBridge 时抛 ClassNotFoundException。
  *   只拦这两个探测类名，不碰 ClassLoader.loadClass（框架自身走 loadClass 加载，
  *   拦它可能破坏模块运行）。
+ * - v5 新增：Class.forName(String, boolean, ClassLoader) 三参数重载同样拦截
+ *   （探测方换个重载就能绕过单参数版）；Thread.getAllStackTraces() 整表扫描
+ *   也过滤含特征串的帧（单线程 getStackTrace 拦不住整表扫描）。
  *
  * 去留判断（防封新思路）：保留默认开。它只改进程内读栈的结果，不发任何请求、
  * 不改任何上报字段；与已装应用列表不同，调用栈在服务端没有可比对的“真值”，
@@ -119,6 +122,62 @@ object StackTraceScrubber : SwitchFeature() {
                 }
             } catch (_: Throwable) {
                 // 探测拦截失败时放行原调用，不让拦截逻辑本身导致崩溃
+            }
+        }
+
+        // v5：三参数重载 Class.forName(String, boolean, ClassLoader) 同样拦截，
+        // 否则探测方换个重载就能绕过单参数版。
+        Class::class.reflekt().firstMethod {
+            name = "forName"
+            parameterCount = 3
+        }.hookBefore {
+            try {
+                val name = args.getOrNull(0) as? String
+                if (name != null && name in PROBE_CLASS_NAMES) {
+                    throwable = ClassNotFoundException(name)
+                    if (!loggedProbe) {
+                        loggedProbe = true
+                        WeLogger.i(TAG, "blocked Class.forName probe: $name")
+                    }
+                }
+            } catch (_: Throwable) {
+                // 探测拦截失败时放行原调用，不让拦截逻辑本身导致崩溃
+            }
+        }
+
+        // v5：Thread.getAllStackTraces() 是整表扫描的另一入口，只拦单线程
+        // getStackTrace 盖不住它。只改含特征串的帧，其余线程/帧原样返回。
+        Thread::class.reflekt().firstMethod {
+            name = "getAllStackTraces"
+        }.hookAfter {
+            try {
+                val all = result as? Map<*, *> ?: return@hookAfter
+                var changed = false
+                val cleaned = LinkedHashMap<Any?, Any?>()
+                for ((thread, stack) in all) {
+                    val frames = (stack as? Array<*>)
+                        ?.filterIsInstance<StackTraceElement>()
+                        ?.toTypedArray()
+                    if (frames != null && frames.any { element ->
+                            FRAME_MARKERS.any { marker -> element.className.contains(marker) }
+                        }) {
+                        changed = true
+                        cleaned[thread] = frames.filterNot { element ->
+                            FRAME_MARKERS.any { marker -> element.className.contains(marker) }
+                        }.toTypedArray()
+                    } else {
+                        cleaned[thread] = stack
+                    }
+                }
+                if (changed) {
+                    result = cleaned
+                    if (!loggedFilter) {
+                        loggedFilter = true
+                        WeLogger.i(TAG, "filtered framework frames from Thread.getAllStackTraces()")
+                    }
+                }
+            } catch (_: Throwable) {
+                // scrub 失败时保持原结果，不让清理逻辑本身导致崩溃
             }
         }
     }
