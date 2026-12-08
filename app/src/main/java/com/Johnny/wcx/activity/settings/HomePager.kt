@@ -484,7 +484,7 @@ fun HomePager(
                         modifier = Modifier.weight(1f),
                     )
                 }
-                // 卡密激活：未激活/过期时最显眼的入口（激活后功能与液态玻璃才生效）。
+                // 卡密激活：未激活/过期时最显眼的入口（激活后功能才生效，液态玻璃默认关闭）。
                 QuickTile(
                     icon = MaterialSymbols.Outlined.Payments,
                     title = "卡密激活",

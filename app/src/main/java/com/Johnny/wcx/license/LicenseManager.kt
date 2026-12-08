@@ -38,7 +38,8 @@ import java.util.UUID
  * 功能配置同一套存取方式；设置页与微信进程同处一个进程，读写同一份文件，
  * 且不需要等 MMKV 初始化（模块早期 hook 时点也能读）。
  *
- * 激活后需重启微信，门禁与液态玻璃才生效；过期后功能暂停，液态玻璃关闭。
+ * 激活后需重启微信，门禁才生效；液态玻璃默认关闭，需在设置里手动开启，开启后重启生效；
+ * 过期后功能暂停，液态玻璃关闭（玻璃默认关：部分机型/GPU 扛不住启动时的玻璃渲染会闪退）。
  */
 object LicenseManager {
 
@@ -51,6 +52,9 @@ object LicenseManager {
     private const val KEY_DEVICE_ID_FALLBACK = "device_id_fallback"
     private const val KEY_LAST_VALIDATE_AT = "last_validate_at"
     private const val KEY_LAST_SERVER_BASE = "last_server_base"
+
+    /** 液态玻璃用户开关：默认关闭，用户在设置 → 界面里手动开启。激活不再自动开玻璃。 */
+    private const val KEY_LIQUID_GLASS_ENABLED = "liquid_glass_enabled"
 
     /** 短链手动跟随的最大跳数（bito.li 一跳 + 隧道根路径到 /login 一跳，通常 2 跳）。 */
     private const val MAX_REDIRECTS = 5
@@ -117,6 +121,18 @@ object LicenseManager {
     fun storedCardKey(context: Context?): String? {
         if (context == null) return null
         return runCatching { prefs(context).getString(KEY_CARD_KEY, null) }.getOrNull()
+    }
+
+    /** 液态玻璃用户开关（默认 false）：只在设置里手动改，不随激活自动变。 */
+    @JvmStatic
+    fun isLiquidGlassEnabled(context: Context?): Boolean {
+        if (context == null) return false
+        return runCatching { prefs(context).getBoolean(KEY_LIQUID_GLASS_ENABLED, false) }
+            .getOrDefault(false)
+    }
+
+    fun setLiquidGlassEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_LIQUID_GLASS_ENABLED, enabled).apply()
     }
 
     fun saveLease(context: Context, leaseJson: String, signature: String, cardKey: String?) {

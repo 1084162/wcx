@@ -153,7 +153,7 @@ fun LicenseActivationScreen(onBack: () -> Unit) {
                             StatusRow("租约到期", lease?.let { formatSec(it.leaseExpiresAtSec) } ?: "—")
                             StatusRow(
                                 "液态玻璃",
-                                if (glassOn) "已开启" else "未开启（需激活且使用默认主题）",
+                                if (glassOn) "已开启" else "未开启（默认关闭，在设置 → 界面里手动开启）",
                             )
                             LicenseManager.storedCardKey(context)?.let { key ->
                                 StatusRow("已绑卡密", maskCardKey(key))
@@ -218,7 +218,7 @@ fun LicenseActivationScreen(onBack: () -> Unit) {
                             }
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                text = "激活后需重启微信，功能与液态玻璃才会生效；到期后功能暂停、玻璃关闭；断网时按租约到期后 7 天宽限期放行。",
+                                text = "激活后需重启微信，功能才会生效；液态玻璃默认关闭，可在设置 → 界面里手动开启（开启后重启生效）；到期后功能暂停、玻璃关闭；断网时按租约到期后 7 天宽限期放行。",
                                 fontSize = 12.sp,
                                 color = Color(0xFF888888),
                             )
