@@ -103,6 +103,7 @@ import com.Johnny.wcx.features.api.core.WeApi
 import com.Johnny.wcx.features.items.debug.ResetDexCache
 import com.Johnny.wcx.license.LicenseManager
 import com.Johnny.wcx.license.LiquidGlassCard
+import com.Johnny.wcx.license.LiquidGlassGate
 import com.Johnny.wcx.preferences.WePrefs
 import kotlin.io.path.writeText
 import kotlin.io.path.readText
@@ -207,7 +208,7 @@ fun SettingsPager(
             ProfileCard()
         }
 
-        // 卡密激活（液态玻璃卡）：激活后功能与玻璃才生效；点进激活页。
+        // 卡密激活（液态玻璃卡）：激活后功能才生效，玻璃默认关闭；点进激活页。
         item {
             Spacer(Modifier.height(12.dp))
             val licenseStatus = remember { LicenseManager.status(context) }
@@ -248,7 +249,7 @@ fun SettingsPager(
                         Text(
                             text = when (licenseStatus) {
                                 LicenseManager.Status.ACTIVE,
-                                LicenseManager.Status.GRACE -> "已激活，液态玻璃已开启"
+                                LicenseManager.Status.GRACE -> if (LiquidGlassGate.isActive(context)) "已激活，液态玻璃已开启" else "已激活，液态玻璃已关闭"
                                 LicenseManager.Status.EXPIRED -> "已过期，点此续费"
                                 else -> "未激活，点此输入卡密激活"
                             },
@@ -273,6 +274,7 @@ fun SettingsPager(
                 modifier = Modifier.fillMaxWidth().fxReveal(0),
             ) {
                 ThemeSection()
+                GlassSwitch()
             }
         }
 
@@ -750,6 +752,22 @@ private fun SeedColorPickerDialog(show: Boolean, onDismiss: () -> Unit) {
 // ---------------------------------------------------------------------------
 //  Preference helper composables
 // ---------------------------------------------------------------------------
+
+@Composable
+private fun GlassSwitch() {
+    val context = LocalContext.current
+    var checked by remember { mutableStateOf(LicenseManager.isLiquidGlassEnabled(context)) }
+    SwitchPreference(
+        title = "液态玻璃",
+        summary = "默认关闭；开启后需重启微信生效（部分机型开启后可能闪退，关掉重启即可恢复）",
+        startAction = { PrefIcon(MaterialSymbols.Outlined.Style) },
+        checked = checked,
+        onCheckedChange = {
+            checked = it
+            LicenseManager.setLiquidGlassEnabled(context, it)
+        },
+    )
+}
 
 @Composable
 private fun PrefSwitch(
