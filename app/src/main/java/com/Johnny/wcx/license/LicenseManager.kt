@@ -50,11 +50,15 @@ object LicenseManager {
     private const val KEY_CARD_KEY = "card_key"
     private const val KEY_DEVICE_ID_FALLBACK = "device_id_fallback"
     private const val KEY_LAST_VALIDATE_AT = "last_validate_at"
+    private const val KEY_LAST_SERVER_BASE = "last_server_base"
+
+    /** 短链手动跟随的最大跳数（bito.li 一跳 + 隧道根路径到 /login 一跳，通常 2 跳）。 */
+    private const val MAX_REDIRECTS = 5
 
     /** 断网宽限期：租约过期后 7 天内仍放行，超期降级。 */
     const val GRACE_PERIOD_MS = 7L * 24 * 60 * 60 * 1000
 
-    /** 服务端短链入口：每次联网都重新解析，不缓存、不写死隧道地址。 */
+    /** 服务端短链入口：每次联网都重新解析；解析失败时用上次成功的 base 兜底，不写死隧道地址。 */
     const val SHORT_LINK_ENTRY = "https://bito.li/dmmwU"
 
     /**
@@ -255,29 +259,77 @@ object LicenseManager {
     // 注意：服务端 /wx/activate、/wx/validate 由服务端另行实现；本模块只定协议。
     // ------------------------------------------------------------------
 
-    /** GET 短链入口，跟随重定向拿到当前隧道域名（隧道会轮换，每次现取）。 */
-    fun resolveServerBase(): String? {
+    /**
+     * GET 短链入口，手动跟随重定向拿到当前隧道域名（隧道会轮换，每次现取）。
+     *
+     * 之前写法（connect() 后读 conn.url）永远返回 null：Android 的
+     * HttpURLConnectionImpl 里 connect() 只发请求不读响应，跳转只在读响应时
+     * 跟随，且只有跟随跳转时才更新 url 字段；所以 conn.url 永远是原始短链
+     * 地址，host 恒等于 bito.li，resolve 永远返回 null，激活永远报
+     * “服务器联系不上”。这里关掉自动跟随，手动读 responseCode + Location
+     * 头逐跳跟随（最多 [MAX_REDIRECTS] 跳），用 URL(base, location) 处理
+     * 相对地址。解析成功后把 base 存入 prefs；解析失败时返回上次成功的
+     * base 兜底。
+     */
+    fun resolveServerBase(context: Context? = null): String? {
         var conn: HttpURLConnection? = null
-        return runCatching {
-            conn = (URL(SHORT_LINK_ENTRY).openConnection() as HttpURLConnection).apply {
-                instanceFollowRedirects = true
-                connectTimeout = 10_000
-                readTimeout = 10_000
-                requestMethod = "GET"
+        val resolved = runCatching {
+            var current = URL(SHORT_LINK_ENTRY)
+            var finalUrl: URL? = null
+            var hops = 0
+            while (hops < MAX_REDIRECTS) {
+                conn = (current.openConnection() as HttpURLConnection).apply {
+                    instanceFollowRedirects = false
+                    connectTimeout = 10_000
+                    readTimeout = 10_000
+                    requestMethod = "GET"
+                }
+                val code = conn!!.responseCode
+                if (code in 300..399) {
+                    val location = conn!!.getHeaderField("Location")
+                    if (location.isNullOrBlank()) {
+                        WeLogger.w(TAG, "redirect without Location, code=$code url=$current")
+                        break
+                    }
+                    runCatching { conn?.disconnect() }
+                    conn = null
+                    current = URL(current, location)
+                    hops++
+                    continue
+                }
+                finalUrl = current
+                break
             }
-            conn!!.connect()
-            val finalUrl = conn!!.url
-            if (finalUrl.host.equals("bito.li", ignoreCase = true)) {
-                WeLogger.w(TAG, "short link did not redirect, host=${finalUrl.host}")
+            val url = finalUrl ?: return null
+            if (url.host.equals("bito.li", ignoreCase = true)) {
+                WeLogger.w(TAG, "short link did not redirect, host=${url.host}")
                 return null
             }
-            val portPart = if (finalUrl.port != -1 && finalUrl.port != finalUrl.defaultPort) {
-                ":${finalUrl.port}"
+            val portPart = if (url.port != -1 && url.port != url.defaultPort) {
+                ":${url.port}"
             } else ""
-            "${finalUrl.protocol}://${finalUrl.host}$portPart"
+            "${url.protocol}://${url.host}$portPart"
         }.onFailure { WeLogger.e(TAG, "resolve server base failed", it) }
             .getOrNull()
             .also { runCatching { conn?.disconnect() } }
+        if (resolved != null) {
+            if (context != null) {
+                runCatching {
+                    prefs(context).edit().putString(KEY_LAST_SERVER_BASE, resolved).apply()
+                }
+            }
+            return resolved
+        }
+        if (context != null) {
+            val cached = runCatching {
+                prefs(context).getString(KEY_LAST_SERVER_BASE, null)
+            }.getOrNull()
+            if (!cached.isNullOrBlank()) {
+                WeLogger.w(TAG, "resolve failed, using cached server base")
+                return cached
+            }
+        }
+        return null
     }
 
     private fun postJson(url: String, body: JSONObject): JSONObject? {
@@ -341,7 +393,7 @@ object LicenseManager {
     fun activate(context: Context, cardKey: String, callback: (ActivateResult) -> Unit) {
         val appContext = context.applicationContext ?: context
         Thread {
-            val base = resolveServerBase()
+            val base = resolveServerBase(appContext)
             if (base == null) {
                 postResultOnMain(
                     ActivateResult.Failure("激活服务器暂时联系不上，请检查网络后重试"),
@@ -389,7 +441,7 @@ object LicenseManager {
     fun validateOnline(context: Context, callback: (ActivateResult) -> Unit) {
         val appContext = context.applicationContext ?: context
         Thread {
-            val base = resolveServerBase()
+            val base = resolveServerBase(appContext)
             if (base == null) {
                 // 断网不断服务：本地租约 + 7 天宽限期继续放行。
                 postResultOnMain(
