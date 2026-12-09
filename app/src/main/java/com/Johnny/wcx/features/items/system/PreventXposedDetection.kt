@@ -14,26 +14,19 @@ import com.Johnny.wcx.utils.WeLogger
 
 @Feature(name = "禁止微信检测 Xposed", categories = ["系统与隐私"], description = "防止微信检测 Xposed 框架是否存在")
 object PreventXposedDetection : SwitchFeature(), IResolveDex {
-    // v6 实测修好（2026-12-09，静态分析官方微信 8.0.79 原包，18 个 dex 全扫）：
-    // 微信 8.0.79 的 Java 层 Xposed 检测只有一个方法：
-    //   com.tencent.mm.app.j3.a([Ljava/lang/StackTraceElement;)Z
-    // 它扫调用栈找类名含 "de.robv.android.xposed.XposedBridge" 或
-    // "com.zte.heartyservice.SCC.FrameworkBridge" 的帧，找到返回 true。
-    // 全包 18 个 dex 里只有这一个方法用这两个串，DexKit 不会定位错。
-    // 唯一活调用链：全局崩溃处理 l3.uncaughtException(Thread, Throwable)
-    //   -> j3.c(Throwable)（TinkerCrashProtect）-> j3.a(stack)。
-    // 崩溃时扫到 Xposed 只会打一条 "have xposed: just clean tinker" 日志并
-    // 清掉 Tinker 热补丁，不直接封号；另一条调用（vv1/x$$d.a(File)I）无调用者，是死代码。
-    // v5 说它定位不到是错的：v5 只给了一个串去匹配一个同时用了两个串的方法。
-    // 另外核查过：8.0.79 的 dex 里没有任何 ArtMethod/入口校验检测
-    // （无 ArtMethod、GetArtMethod、isHooked、detectHook、InlineHook 串），
-    // 5 个主 native 库里也没有 Xposed/ArtMethod 串；"checkHook" 只是微信自己
-    // 的信号处理 hook 安装守卫，不是反 hook 检测。所以直接 Hook j3.a 让它
-    // 恒返回 false，与其它模块 Hook 同级风险，不会因此多出一个检测信号。
+    // v7：默认改回关。v6 把它默认开之后，买家打开微信直接闪退、到不了登录界面；
+    // v5（它默认关）同样有买家装完安全版到不了登录的报告，闪退根因尚未拿到真机
+    // 日志，只能做代码级推断：v5→v6 唯一的行为改动就是本功能默认开，dex 独立
+    // 核查（18 个 dex 全扫，两个串各自只命中 j3.a）证明查询目标是对的，问题
+    // 出在 Hook 本身——enable() 有 runCatching 兜着，Java 层异常崩不了宿主，
+    // 所以崩溃发生在 native hook 安装 / ART 层，静态分析证实不了、也修不了。
+    // 结论：能打开的 App 比一个会闪退的功能重要，默认关回 false（恢复 v5 行
+    // 为）；查询本身是对的，代码保留，用户可在设置里手动开启（诊断页如实显示
+    // “未挂载”）。若将来拿到真机崩溃日志、定位到安装期问题再议默认开。
     // 残留风险：j3.c 里还有一条独立的 "Class ref in pre-verified class"
     // 异常信息检查，不走调用栈，本功能盖不住；服务端行为风控也藏不住。
     // 本功能只降客户端崩溃栈被认出的概率，不承诺不封号。
-    override val defaultEnabled: Boolean = true
+    override val defaultEnabled: Boolean = false
 
     private val methodCheckStackTraceElements by dexMethod(allowFailure = true) {
         searchPackages("com.tencent.mm.app")

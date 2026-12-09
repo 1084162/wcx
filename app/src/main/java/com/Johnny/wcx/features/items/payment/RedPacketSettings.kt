@@ -70,11 +70,11 @@ internal object RedPacketSettings {
     @Serializable
     data class DelayRule(
         val enabled: Boolean = true,
-        // 防封：默认 800–2500ms 随机（base 1650 ± 850）。此前 base 500 ± 300，
-        // 即 200–800ms，亚秒级反应不像真人。注意：本配置目前没有调用方（实际抢红包
-        // 走 Hchat 引擎），改默认值是为与引擎保持一致。
-        val baseMs: String = "1650",
-        val randomRangeMs: String = "850"
+        // 防封 v7：默认 1000–3500ms 随机（base 2250 ± 1250）。此前 800–2500ms
+        // 仍偏快；1000–3500ms 更接近真人看到红包、点开的反应分布。注意：本配置
+        // 目前没有调用方（实际抢红包走 Hchat 引擎），改默认值是为与引擎保持一致。
+        val baseMs: String = "2250",
+        val randomRangeMs: String = "1250"
     )
 
     @Serializable
@@ -85,7 +85,9 @@ internal object RedPacketSettings {
 
     @Serializable
     data class RuleSet(
-        val grab: AutomationToggleRule = AutomationToggleRule(enabled = true),
+        // 防封 v7：默认不抢。抢红包是默认开的功能里风险最高的（高频自动抢先触
+        // 功能限制，再犯封号）；改成默认关，用户想抢自己在设置里开。
+        val grab: AutomationToggleRule = AutomationToggleRule(enabled = false),
         val grabSelf: AutomationToggleRule = AutomationToggleRule(),
         val receiveMode: ReceiveMode = ReceiveMode.NETWORK,
         val timeRange: AutomationTimeRangeRule = AutomationTimeRangeRule(),
