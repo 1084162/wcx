@@ -45,9 +45,14 @@ sealed interface BaseDexDelegate {
  * Dex 类委托 — 自动生成 Key，自动反射获取 Class。
  */
 class DexClassDelegate internal constructor(
-    override val key: String,
+    private val keyProvider: () -> String,
     private val inlineBlock: ((DexClassDelegate, DexKitBridge) -> Boolean)? = null
 ) : ReadOnlyProperty<BaseFeature, DexClassDelegate>, BaseDexDelegate {
+
+    override val key: String get() = keyProvider()
+
+    /** 直接用字面量 key 构造（手工写死稳定 key 的委托，如 MomentsExport）。 */
+    constructor(key: String, inlineBlock: ((DexClassDelegate, DexKitBridge) -> Boolean)? = null) : this({ key }, inlineBlock)
 
     private var descriptorString: String? = null
     private var cachedClass: Class<*>? = null
@@ -167,9 +172,14 @@ class DexClassDelegate internal constructor(
  * Dex 字段委托 — 自动生成 Key，自动反射获取 Field。
  */
 class DexFieldDelegate internal constructor(
-    override val key: String,
+    private val keyProvider: () -> String,
     private val inlineBlock: ((DexFieldDelegate, DexKitBridge) -> Boolean)? = null
 ) : ReadOnlyProperty<BaseFeature, DexFieldDelegate>, BaseDexDelegate {
+
+    override val key: String get() = keyProvider()
+
+    /** 直接用字面量 key 构造（手工写死稳定 key 的委托，如 MomentsExport）。 */
+    constructor(key: String, inlineBlock: ((DexFieldDelegate, DexKitBridge) -> Boolean)? = null) : this({ key }, inlineBlock)
 
     private var descriptorString: String? = null
     private var cachedField: Field? = null
@@ -283,9 +293,14 @@ class DexFieldDelegate internal constructor(
  * Dex 方法委托 — 自动生成 Key，自动反射获取 Method。
  */
 class DexMethodDelegate internal constructor(
-    override val key: String,
+    private val keyProvider: () -> String,
     private val inlineBlock: ((DexMethodDelegate, DexKitBridge) -> Boolean)? = null
 ) : ReadOnlyProperty<BaseFeature, DexMethodDelegate>, BaseDexDelegate {
+
+    override val key: String get() = keyProvider()
+
+    /** 直接用字面量 key 构造（手工写死稳定 key 的委托，如 MomentsExport）。 */
+    constructor(key: String, inlineBlock: ((DexMethodDelegate, DexKitBridge) -> Boolean)? = null) : this({ key }, inlineBlock)
 
     private var descriptor: DexMethodDescriptor? = null
     private var cachedMethod: Method? = null
@@ -421,9 +436,14 @@ class DexMethodDelegate internal constructor(
  * Dex 构造函数委托 — 自动生成 Key，自动反射获取 Constructor。
  */
 class DexConstructorDelegate internal constructor(
-    override val key: String,
+    private val keyProvider: () -> String,
     private val inlineBlock: ((DexConstructorDelegate, DexKitBridge) -> Boolean)? = null
 ) : ReadOnlyProperty<BaseFeature, DexConstructorDelegate>, BaseDexDelegate {
+
+    override val key: String get() = keyProvider()
+
+    /** 直接用字面量 key 构造（手工写死稳定 key 的委托，如 MomentsExport）。 */
+    constructor(key: String, inlineBlock: ((DexConstructorDelegate, DexKitBridge) -> Boolean)? = null) : this({ key }, inlineBlock)
 
     private var descriptor: DexMethodDescriptor? = null
     private var cachedConstructor: Constructor<*>? = null
@@ -520,12 +540,34 @@ class DexConstructorDelegate internal constructor(
 // ---------------------------------------------------------------------------
 
 /**
+ * v8：委托缓存 key 的稳定前缀（替代原来 `item::class.simpleName`）。
+ *
+ * 原 key 用运行时 simpleName，R8 混淆后每次构建的类名都不同（standard/legacy
+ * flavor 之间也不一样），升级后磁盘旧缓存的 key 全对不上 → 全部功能判过期 →
+ * 触发 Dex 修复弹窗。@Feature 的 name/categories 是注解字符串字面量，跨构建、
+ * 跨 flavor 都稳定，用它（即 displayName）作前缀；property.name 是 Kotlin
+ * 元数据里的声明名，同样稳定。
+ *
+ * 必须惰性求值：委托在 feature 对象构造时创建，而 name/categories 是 KSP 生成
+ * 的 FeaturesProvider.apply 里在构造之后才赋值的——工厂里急切拼串拿到的 name
+ * 还是 ""。key 的读取点（DexCacheManager 读写缓存、resolveInlineDex、日志）
+ * 都在 FeaturesProvider 初始化之后，此时前缀已稳定。万一在赋值前就被读到，
+ * 回退到运行时类名（同一次运行内自洽、不会崩，只是跨构建不稳定）。
+ *
+ * 注意：改 key 格式后，从 v7 升级到 v8 的首次启动，旧缓存 key 全对不上，会走
+ * 一次全量 Dex 重扫（修复弹窗，点一次“开始适配”即可，此后 key 稳定，升级
+ * 不再触发）。旧 key 是 v7 构建的混淆名，v8 运行时无法反推，做不了迁移。
+ */
+internal fun BaseFeature.stableDexKeyPrefix(): String =
+    if (name.isNotEmpty()) displayName else javaClass.name
+
+/**
  * 创建 dexConstructor 委托，并将其注册到所属 Feature 的委托列表中。
  */
 fun dexConstructor(): PropertyDelegateProvider<BaseFeature, ReadOnlyProperty<BaseFeature, DexConstructorDelegate>> =
     PropertyDelegateProvider { item, property ->
-        val key = "${item::class.simpleName}:${property.name}"
-        DexConstructorDelegate(key).also { item.registerDexDelegate(it) }
+        // v8：key 惰性求值，见 stableDexKeyPrefix() 注释。
+        DexConstructorDelegate({ item.stableDexKeyPrefix() + ":" + property.name }).also { item.registerDexDelegate(it) }
     }
 
 /**
@@ -533,8 +575,8 @@ fun dexConstructor(): PropertyDelegateProvider<BaseFeature, ReadOnlyProperty<Bas
  */
 fun dexClass(): PropertyDelegateProvider<BaseFeature, ReadOnlyProperty<BaseFeature, DexClassDelegate>> =
     PropertyDelegateProvider { item, property ->
-        val key = "${item::class.simpleName}:${property.name}"
-        DexClassDelegate(key).also { item.registerDexDelegate(it) }
+        // v8：key 惰性求值，见 stableDexKeyPrefix() 注释。
+        DexClassDelegate({ item.stableDexKeyPrefix() + ":" + property.name }).also { item.registerDexDelegate(it) }
     }
 
 /**
@@ -542,8 +584,8 @@ fun dexClass(): PropertyDelegateProvider<BaseFeature, ReadOnlyProperty<BaseFeatu
  */
 fun dexField(): PropertyDelegateProvider<BaseFeature, ReadOnlyProperty<BaseFeature, DexFieldDelegate>> =
     PropertyDelegateProvider { item, property ->
-        val key = "${item::class.simpleName}:${property.name}"
-        DexFieldDelegate(key).also { item.registerDexDelegate(it) }
+        // v8：key 惰性求值，见 stableDexKeyPrefix() 注释。
+        DexFieldDelegate({ item.stableDexKeyPrefix() + ":" + property.name }).also { item.registerDexDelegate(it) }
     }
 
 /**
@@ -551,8 +593,8 @@ fun dexField(): PropertyDelegateProvider<BaseFeature, ReadOnlyProperty<BaseFeatu
  */
 fun dexMethod(): PropertyDelegateProvider<BaseFeature, ReadOnlyProperty<BaseFeature, DexMethodDelegate>> =
     PropertyDelegateProvider { item, property ->
-        val key = "${item::class.simpleName}:${property.name}"
-        DexMethodDelegate(key).also { item.registerDexDelegate(it) }
+        // v8：key 惰性求值，见 stableDexKeyPrefix() 注释。
+        DexMethodDelegate({ item.stableDexKeyPrefix() + ":" + property.name }).also { item.registerDexDelegate(it) }
     }
 
 @Suppress("NOTHING_TO_INLINE")
@@ -573,8 +615,8 @@ fun dexConstructor(
     block: FindMethod.() -> Unit
 ): PropertyDelegateProvider<BaseFeature, ReadOnlyProperty<BaseFeature, DexConstructorDelegate>> =
     PropertyDelegateProvider { item, property ->
-        val key = "${item::class.simpleName}:${property.name}"
-        DexConstructorDelegate(key) { delegate, dexKit ->
+        // v8：key 惰性求值，见 stableDexKeyPrefix() 注释。
+        DexConstructorDelegate({ item.stableDexKeyPrefix() + ":" + property.name }) { delegate, dexKit ->
             delegate.find(dexKit, allowMultiple, throwOnFailure, resultIndex, block)
         }.also { item.registerDexDelegate(it) }
     }
@@ -589,8 +631,8 @@ fun dexClass(
     block: FindClass.() -> Unit
 ): PropertyDelegateProvider<BaseFeature, ReadOnlyProperty<BaseFeature, DexClassDelegate>> =
     PropertyDelegateProvider { item, property ->
-        val key = "${item::class.simpleName}:${property.name}"
-        DexClassDelegate(key) { delegate, dexKit ->
+        // v8：key 惰性求值，见 stableDexKeyPrefix() 注释。
+        DexClassDelegate({ item.stableDexKeyPrefix() + ":" + property.name }) { delegate, dexKit ->
             delegate.find(dexKit, allowMultiple, allowFailure, multipleIndex, block)
         }.also { item.registerDexDelegate(it) }
     }
@@ -605,8 +647,8 @@ fun dexField(
     block: FindField.() -> Unit
 ): PropertyDelegateProvider<BaseFeature, ReadOnlyProperty<BaseFeature, DexFieldDelegate>> =
     PropertyDelegateProvider { item, property ->
-        val key = "${item::class.simpleName}:${property.name}"
-        DexFieldDelegate(key) { delegate, dexKit ->
+        // v8：key 惰性求值，见 stableDexKeyPrefix() 注释。
+        DexFieldDelegate({ item.stableDexKeyPrefix() + ":" + property.name }) { delegate, dexKit ->
             delegate.find(dexKit, allowMultiple, allowFailure, resultIndex, block)
         }.also { item.registerDexDelegate(it) }
     }
@@ -621,8 +663,8 @@ fun dexMethod(
     block: FindMethod.() -> Unit
 ): PropertyDelegateProvider<BaseFeature, ReadOnlyProperty<BaseFeature, DexMethodDelegate>> =
     PropertyDelegateProvider { item, property ->
-        val key = "${item::class.simpleName}:${property.name}"
-        DexMethodDelegate(key) { delegate, dexKit ->
+        // v8：key 惰性求值，见 stableDexKeyPrefix() 注释。
+        DexMethodDelegate({ item.stableDexKeyPrefix() + ":" + property.name }) { delegate, dexKit ->
             delegate.find(dexKit, allowMultiple, allowFailure, resultIndex, block)
         }.also { item.registerDexDelegate(it) }
     }

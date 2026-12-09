@@ -52,8 +52,10 @@ object DexCacheManager {
      *
      * 有效条件：
      * 1. 缓存文件存在
-     * 2. methodHash 匹配（检测代码变化）
-     * 3. [item] 的每个委托 key 都有非空值
+     * 2. [item] 的每个委托 key 都有非空值
+     *
+     * 注意：methodHash 校验已在 v8 停用（calculateMethodHash 注释），这里只按
+     * key 完整性判定；calculateMethodHash 返回 null 时下面直接跳过 hash 比对。
      */
     fun isItemCacheValid(item: IResolveDex): Boolean {
         if (item !is BaseFeature) unreachable()
@@ -90,7 +92,8 @@ object DexCacheManager {
             }
 
             true
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
+            // v8：捕 Throwable——单个缓存文件读失败只判该 item 过期，不得打断整轮校验。
             WeLogger.e(TAG, "failed to read cache for: ${item.displayName}", e)
             false
         }
@@ -172,20 +175,18 @@ object DexCacheManager {
 
     /**
      * 获取 resolveDex 方法编译时生成的哈希，用于检测实现变化。
-     * 返回 null 表示编译期未注册该 item 的 hash（构建期生成器漏注册）：
-     * 调用方必须降级处理（跳过 hash 比对），绝不允许因此抛异常崩微信。
+     *
+     * v8：hash 校验已干净停用，直接返回 null（调用方降级为仅按 key 完整性校验，
+     * 见 isItemCacheValid）。停用的原因：GenerateMethodHashesTask 生成的
+     * GeneratedMethodHashes.HASHES 以源码未混淆全限定名（如
+     * com.Johnny.wcx.features.items.system.StackTraceScrubber）为键，而运行时
+     * item.javaClass.name 是 R8 混淆后的名字，二者永远对不上，hash 校验事实上
+     * 从未生效过（只记 error 日志）。要恢复它，得让生成器与运行时用同一个稳定
+     * 标识（例如 displayName）作键，那是另一轮构建期改造，不在本轮最小加固内；
+     * 继续留着查不到的 lookup 只会刷 error 日志、误导排查。key 完整性校验
+     * （每个委托都有非空值）仍在，配合 v8 的稳定委托 key 已足够判定缓存有效。
      */
     private fun calculateMethodHash(item: IResolveDex): String? {
-        val className = item.javaClass.name
-        val hash = GeneratedMethodHashes.HASHES[className]
-        if (hash.isNullOrBlank()) {
-            WeLogger.e(
-                TAG,
-                "no method hash registered for item $className; " +
-                        "hash-based invalidation disabled for it, falling back to key-completeness check only"
-            )
-            return null
-        }
-        return hash
+        return null
     }
 }

@@ -22,21 +22,25 @@ import com.Johnny.wcx.utils.WeLogger
  *   （探测方换个重载就能绕过单参数版）；Thread.getAllStackTraces() 整表扫描
  *   也过滤含特征串的帧（单线程 getStackTrace 拦不住整表扫描）。
  *
- * 去留判断（防封新思路）：保留默认开。它只改进程内读栈的结果，不发任何请求、
- * 不改任何上报字段；与已装应用列表不同，调用栈在服务端没有可比对的“真值”，
- * 省略几帧不构成自证的伪造字段。残留风险：hook 高频的 getStackTrace 本身
+ * 去留判断（防封新思路，v8 已改默认关）：保留默认开的理由曾是它只改进程内读栈的
+ * 结果、不发请求、不改上报字段；但 forName 拦截是 v8 闪退嫌疑①，默认关，设置里
+ * 保留手动开关，用户可手动开。残留风险：hook 高频的 getStackTrace 本身
  * 会增加 ArtMethod 暴露；微信若用其它方式读栈（如 native 层、其它字符串）
  * 或在 8.0.79 上改了检测点，本功能盖不住；只降低被栈扫描发现的可能。
  *
  * 挂载证据：首次真正过滤掉帧、首次拦住探测类名时各记一条日志；日志从未出现
  * 即本功能在该机上一次也没起作用，不要只看“没崩溃”就当它生效。
  *
- * v7 复核（fail-safe 确认，拦截保留）：买家确认装的是 v6 安全版，闪退主因
- * 是 v6 的 PreventXposedDetection 改默认开，本文件的 forName 拦截不在嫌疑内。
- * 逐行审过两处 forName 回调：全部路径包在 try/catch 里，只对两个探测类名
- * 抛 ClassNotFoundException；回调里调的 WeLogger.i 只写队列、不调 forName，
- * 无递归口子；只读不命中时原样放行。forName 探测在 8.0.79 上虽未经 dex 证实，
- * 但拦截本身 fail-safe 且是 v5 已发过的行为，v7 不动它。
+ * v8 复核（forName 拦截改默认关）：逐行重审两处 forName 回调，未发现具体缺陷——
+ * 签名（1 参/3 参重载）与注册时点（onEnable，门禁放行后）都对；回调体内只有参数
+ * 取值、集合判断、构造 ClassNotFoundException、一次 WeLogger.i；WeLogger.i 只
+ * Log.i + 往预建 ArrayBlockingQueue offer，不调 forName，无递归口子；只对两个
+ * 探测类名抛 CNFE。但 forName 是全进程最高频的调用点之一，Hook 装上后每一次
+ * Class.forName 都要过一遍 XC 回调，且它是 v8 闪退嫌疑①（时间线全对得上，机制
+ * 未证实）。在无真机可验证的前提下，默认关是最安全的选择：启动期不安装，用户
+ * 可在设置里手动打开本开关恢复拦截。getStackTrace / getAllStackTraces 的 scrub
+ * 与 forName 共用同一个开关，一并默认关（同属调用栈清理，不宜拆成两个开关
+ * 增加设置复杂度；手动开即全开）。
  */
 @Feature(
     name = "清理调用栈中的框架痕迹",
@@ -47,7 +51,8 @@ object StackTraceScrubber : SwitchFeature() {
 
     private const val TAG = "StackTraceScrubber"
 
-    override val defaultEnabled: Boolean = true
+    // v8：默认关（原为 true）。见文件头 v8 复核注释。
+    override val defaultEnabled: Boolean = false
 
     private val FRAME_MARKERS = listOf(
         "de.robv.android.xposed",

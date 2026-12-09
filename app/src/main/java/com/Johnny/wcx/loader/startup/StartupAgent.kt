@@ -38,11 +38,18 @@ object StartupAgent {
         StartupInfo.loaderService = loaderService
         StartupInfo.hookBridge = hookBridge
 
-        ensureHiddenApiAccess()
-        checkWriteXorExecuteForModulePath(modulePath)
+        // v8（任务⑥）：startup() 本身已被 callApplicationOnCreate 回调的 runCatching
+        // 包住，抛错不会崩主线程，但任一步骤抛错会跳过后面的 WeLauncher.init，等于
+        // 模块静默全灭。各步骤单独包起来，某步失败只记日志、继续往下走。
+        runCatching { ensureHiddenApiAccess() }
+            .onFailure { WeLogger.e(TAG, "ensureHiddenApiAccess failed", it) }
+        runCatching { checkWriteXorExecuteForModulePath(modulePath) }
+            .onFailure { WeLogger.e(TAG, "checkWriteXorExecuteForModulePath failed", it) }
 
-        HostInfo.init(application)
-        NativeLoader.init(application)
+        runCatching { HostInfo.init(application) }
+            .onFailure { WeLogger.e(TAG, "HostInfo.init failed", it) }
+        runCatching { NativeLoader.init(application) }
+            .onFailure { WeLogger.e(TAG, "NativeLoader.init failed", it) }
         // FIXME: some people have hiding on, which causes false positives in signature verifier
 //        SignatureVerifier.verify(application)
         WeLauncher.init(application)

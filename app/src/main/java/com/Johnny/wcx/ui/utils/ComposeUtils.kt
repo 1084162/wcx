@@ -25,6 +25,7 @@ import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.Johnny.wcx.ui.utils.theme.ModuleTheme
+import com.Johnny.wcx.utils.WeLogger
 
 // useful for showing a compose dialog in non-compose context,
 // or when you don't want to manage the state for a dialog inside a composable
@@ -44,15 +45,24 @@ fun showComposeDialog(
     )
     val lifecycleOwner = XposedLifecycleOwner.create()
 
+    // v8：dialog.window 可能为 null（Dialog 未 attach 时），原来 window!! 会直接
+    // NPE。拿不到 window 就不弹，只记日志——调用方已包 runCatching，但这里直接
+    //  return 更干净，不让半初始化的 Dialog 漏出去。
+    val window = dialog.window
+    if (window == null) {
+        WeLogger.w("showComposeDialog", "dialog window is null, skipping dialog")
+        return
+    }
+
     dialog.apply {
-        window!!.apply {
+        window.apply {
             setBackgroundDrawableResource(android.R.color.transparent)
             requestFeature(Window.FEATURE_NO_TITLE)
         }
 
         setCancelable(directlyDismissable)
 
-        val scope = ShowComposeDialogScope(context, this, window!!, ::dismiss)
+        val scope = ShowComposeDialogScope(context, this, window, ::dismiss)
 
         setContentView(
             ComposeView(context).apply {
@@ -83,7 +93,7 @@ fun showComposeDialog(
             }
         )
 
-        window!!.setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
+        window.setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
         setOnDismissListener { lifecycleOwner.onDestroy() }
         show()
     }

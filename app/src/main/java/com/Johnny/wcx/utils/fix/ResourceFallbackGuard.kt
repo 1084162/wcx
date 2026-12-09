@@ -51,31 +51,43 @@ object ResourceFallbackGuard {
                 "loadDrawableForCookie",
                 object : XC_MethodHook() {
                     override fun beforeHookedMethod(param: MethodHookParam) {
-                        // 注意：不能写死 args[0]。loadDrawableForCookie 的签名在不同 Android
-                        // 版本是 (Resources, TypedValue, int, int) / (Resources, TypedValue, int, int, String)，
-                        // 0 号参数一直是 Resources wrapper —— 原来按 args[0] 取 TypedValue 恒为 null，
-                        // 于是整段兜底一次都没命中过（日志里 332 次 installed、0 次 missing raw svg），
-                        // 微信照样因为 res/raw 下的 svg 缺失 inflate 失败而闪退。
-                        val value = param.args.firstOrNull { it is TypedValue } as? TypedValue ?: return
-                        val path = value.string ?: return
-                        // 只对 raw svg 与 xml drawable 走兜底，图片等其它资源直接放行，零额外开销。
-                        val isRawSvg = path.startsWith(RAW_SVG_PREFIX) && path.endsWith(SVG_SUFFIX)
-                        val isXml = path.endsWith(XML_SUFFIX)
-                        if (!isRawSvg && !isXml) return
-
+                        // v8：整个 before-hook 包 try/catch。原来只有 invokeOriginalMethod
+                        // 的缺失资源异常被兜住，非缺失异常 throw t 重抛——重抛会透传进
+                        // ResourcesImpl.loadDrawableForCookie 的调用方（inflate 路径，
+                        // 主线程）。现在任何异常都只记日志并降级为 null drawable（与
+                        // 缺失资源已有的降级一致，ImageView src 为空、界面继续渲染），
+                        // 不再重抛。守卫自身抛错时直接 return（不设 result），原方法
+                        // 正常执行，即 fail-open。
                         try {
-                            param.result = XposedBridge.invokeOriginalMethod(
-                                param.method,
-                                param.thisObject,
-                                param.args,
-                            )
-                        } catch (t: Throwable) {
-                            if (t.isMissingResource()) {
-                                WeLogger.w(TAG, "missing resource, degrade to null: $path")
+                            // 注意：不能写死 args[0]。loadDrawableForCookie 的签名在不同 Android
+                            // 版本是 (Resources, TypedValue, int, int) / (Resources, TypedValue, int, int, String)，
+                            // 0 号参数一直是 Resources wrapper —— 原来按 args[0] 取 TypedValue 恒为 null，
+                            // 于是整段兜底一次都没命中过（日志里 332 次 installed、0 次 missing raw svg），
+                            // 微信照样因为 res/raw 下的 svg 缺失 inflate 失败而闪退。
+                            val value = param.args.firstOrNull { it is TypedValue } as? TypedValue ?: return
+                            val path = value.string ?: return
+                            // 只对 raw svg 与 xml drawable 走兜底，图片等其它资源直接放行，零额外开销。
+                            val isRawSvg = path.startsWith(RAW_SVG_PREFIX) && path.endsWith(SVG_SUFFIX)
+                            val isXml = path.endsWith(XML_SUFFIX)
+                            if (!isRawSvg && !isXml) return
+
+                            try {
+                                param.result = XposedBridge.invokeOriginalMethod(
+                                    param.method,
+                                    param.thisObject,
+                                    param.args,
+                                )
+                            } catch (t: Throwable) {
+                                if (t.isMissingResource()) {
+                                    WeLogger.w(TAG, "missing resource, degrade to null: $path")
+                                } else {
+                                    // v8：非缺失异常原来 throw t；现同样降级为 null，只记日志。
+                                    WeLogger.w(TAG, "loadDrawable failed for $path, degrade to null: ${t.message}")
+                                }
                                 param.result = null
-                            } else {
-                                throw t
                             }
+                        } catch (t: Throwable) {
+                            WeLogger.e(TAG, "ResourceFallbackGuard before-hook failed, fail-open", t)
                         }
                     }
                 },

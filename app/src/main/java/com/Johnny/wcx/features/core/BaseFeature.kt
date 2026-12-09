@@ -146,7 +146,13 @@ abstract class BaseFeature {
     }
 
     internal fun unhookAll() {
-        unhooks.forEach { it.unhook() }
+        // v8：原来任一 unhook() 抛错会中断循环、且把异常抛回 enable()/disable()
+        // 的 onFailure 清理路径，导致半安装状态残留。逐个包住、记日志、继续拆
+        // 剩下的，最后一定清空列表——unhookAll 自身永不抛错。
+        for (unhook in unhooks) {
+            runCatching { unhook.unhook() }
+                .onFailure { WeLogger.e(TAG, "failed to unhook $displayName", it) }
+        }
         unhooks.clear()
     }
 

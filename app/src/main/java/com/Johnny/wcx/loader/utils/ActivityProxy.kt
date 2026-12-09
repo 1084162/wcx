@@ -160,19 +160,25 @@ object ActivityProxy {
         override fun invoke(proxy: Any, method: Method, args: Array<Any?>?): Any? {
             val mutableArgs = args ?: emptyArray()
             if (method.name.startsWith("startActivity")) {
-                mutableArgs.forEachIndexed { i, arg ->
-                    when (arg) {
-                        is Intent -> if (shouldProxy(arg)) mutableArgs[i] = createTokenWrapper(arg)
-                        is Array<*> -> {
-                            @Suppress("UNCHECKED_CAST")
-                            val intents = arg as? Array<Intent?> ?: return@forEachIndexed
-                            intents.forEachIndexed { j, intent ->
-                                if (intent != null && shouldProxy(intent)) intents[j] =
-                                    createTokenWrapper(intent)
+                // v8：改写段（shouldProxy/createTokenWrapper）原来在 try 块之外，
+                // 任一异常都会直接透传进框架的 startActivity 调用方（主线程）。
+                // 失败只记日志、用原参数继续——改写只是为了劫持模块 Activity，
+                // 改写失败绝不能比不改写更糟。
+                runCatching {
+                    mutableArgs.forEachIndexed { i, arg ->
+                        when (arg) {
+                            is Intent -> if (shouldProxy(arg)) mutableArgs[i] = createTokenWrapper(arg)
+                            is Array<*> -> {
+                                @Suppress("UNCHECKED_CAST")
+                                val intents = arg as? Array<Intent?> ?: return@forEachIndexed
+                                intents.forEachIndexed { j, intent ->
+                                    if (intent != null && shouldProxy(intent)) intents[j] =
+                                        createTokenWrapper(intent)
+                                }
                             }
                         }
                     }
-                }
+                }.onFailure { WeLogger.e(TAG, "failed to rewrite startActivity args, using original", it) }
             }
             return try {
                 method.invoke(origin, *mutableArgs)
@@ -185,8 +191,10 @@ object ActivityProxy {
             intent.component?.let { ActProxyMgr.isModuleProxyActivity(it.className) } == true
 
         private fun createTokenWrapper(raw: Intent): Intent {
+            // v8：component 理论上已被 shouldProxy 验过非空，但 !! 仍是隐患——
+            // 验过与取值之间没有同步保证。拿不到 component 就原样返回，不改写。
+            val className = raw.component?.className ?: return raw
             val token = IntentTokenCache.put(Intent(raw))
-            val className = raw.component!!.className
             val proxyClass = if (className.contains("SettingsActivity")) ActProxyMgr.SETTINGS_PROXY else ActProxyMgr.TRANSPARENT_PROXY
             return Intent {
                 component = ComponentName(HostInfo.packageName, proxyClass)
@@ -305,8 +313,18 @@ object ActivityProxy {
             // also fixes compatibility with FunBox Zygisk
             // I haven't the foggiest idea of why upstream chose to use try-catch for this
             if (ActProxyMgr.isModuleProxyActivity(resolvedClass)) {
-                return ClassLoaders.MODULE.loadClass(resolvedClass)
-                    .getDeclaredConstructor().newInstance() as Activity
+                // v8：模块分支的 loadClass/newInstance 原来无 try/catch，任一异常
+                // （类找不到、构造失败、强转失败）都会透传进框架的 Activity 启动
+                // 路径。失败只记日志，降级走宿主原路径 base.newActivity——宿主
+                // 自己建不出来时抛的仍是它自己的异常，不是我们新引入的。
+                return runCatching {
+                    ClassLoaders.MODULE.loadClass(resolvedClass)
+                        .getDeclaredConstructor().newInstance() as Activity
+                }.onFailure {
+                    WeLogger.e("ProxyInstrumentation", "failed to instantiate module activity $resolvedClass, falling back to base", it)
+                }.getOrElse {
+                    base.newActivity(cl, resolvedClass, resolvedIntent)
+                }
             }
             return base.newActivity(cl, resolvedClass, resolvedIntent)
         }
