@@ -1,5 +1,6 @@
 package com.Johnny.wcx.loader.entry.common
 
+import com.Johnny.wcx.BuildConfig
 import com.Johnny.wcx.features.core.FeaturesProvider
 import com.Johnny.wcx.loader.abc.IHookBridge
 import com.Johnny.wcx.loader.abc.ILoaderService
@@ -59,6 +60,11 @@ object ModuleLoader {
      * that should be active based on current preferences.
      */
     fun hotReload() {
+        // diag-1 诊断总开关：热重载也不复活任何 Hook。
+        if (BuildConfig.DIAGNOSTIC_MODE) {
+            WeLogger.i(TAG, "diag-1: diagnostic mode, skipping hot-reload")
+            return
+        }
         WeLogger.i(TAG, "hot-reloading in entry point ${savedLoaderService.entryPointName}")
 
         // Disable all currently active features

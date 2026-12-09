@@ -1,6 +1,7 @@
 package com.Johnny.wcx.features.core
 
 import com.tencent.mm.ui.LauncherUI
+import com.Johnny.wcx.BuildConfig
 import com.Johnny.wcx.constants.Preferences
 import com.Johnny.wcx.dexkit.abc.IResolveDex
 import com.Johnny.wcx.dexkit.cache.DexCacheManager
@@ -28,6 +29,11 @@ object FeaturesLoader {
     private const val TAG = "FeaturesLoader"
 
     fun loadFeatures() {
+        // diag-1 诊断总开关（纵深防御）：任何路径进到这里都不跑 DexKit 查询、不装 Hook。
+        if (BuildConfig.DIAGNOSTIC_MODE) {
+            WeLogger.i(TAG, "diag-1: diagnostic mode, skipping feature load")
+            return
+        }
         val allFeatures = FeaturesProvider.ALL_HOOK_ITEMS
         val allDexItems = allFeatures.filterIsInstance<IResolveDex>()
 

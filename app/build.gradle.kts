@@ -53,6 +53,9 @@ android {
         buildConfigField("String", "TAG", "\"WCX\"")
         buildConfigField("long", "BUILD_TIMESTAMP", "${System.currentTimeMillis()}L")
         buildConfigField("boolean", "BEAUTIFY_ENABLED", "true")
+        // diag-1 诊断总开关：true = 只装不 Hook，启动期不跑任何 DexKit 查询、不注册任何 Hook。
+        // 诊断结束后改回 false 即恢复正式行为。见 UnifiedEntryPoint / FeaturesLoader / ModuleLoader 门控。
+        buildConfigField("boolean", "DIAGNOSTIC_MODE", "true")
     }
 
     splits {
