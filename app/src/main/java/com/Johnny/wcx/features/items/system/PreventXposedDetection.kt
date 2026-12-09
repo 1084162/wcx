@@ -14,24 +14,42 @@ import com.Johnny.wcx.utils.WeLogger
 
 @Feature(name = "禁止微信检测 Xposed", categories = ["系统与隐私"], description = "防止微信检测 Xposed 框架是否存在")
 object PreventXposedDetection : SwitchFeature(), IResolveDex {
-    // 防封收敛：已改默认关。两点原因：① 8.0.79 底包实测核查——目标字符串
-    // "com.zte.heartyservice.SCC.FrameworkBridge" 在整个 dex 里只出现一次且无任何
-    // 方法引用它，DexKit 定位不到，allowFailure 后是静默不生效的空开关；
-    // ② 它的手法（强行改检测方法的返回值）正是 ArtMethod/入口字节校验能发现的
-    // 伪造模式。代码保留（若将来定位到 8.0.79 的新检测点可再接），诊断页会显示
-    // “未挂载”，不要把它当成已生效的防护。
-    override val defaultEnabled: Boolean = false
+    // v6 实测修好（2026-12-09，静态分析官方微信 8.0.79 原包，18 个 dex 全扫）：
+    // 微信 8.0.79 的 Java 层 Xposed 检测只有一个方法：
+    //   com.tencent.mm.app.j3.a([Ljava/lang/StackTraceElement;)Z
+    // 它扫调用栈找类名含 "de.robv.android.xposed.XposedBridge" 或
+    // "com.zte.heartyservice.SCC.FrameworkBridge" 的帧，找到返回 true。
+    // 全包 18 个 dex 里只有这一个方法用这两个串，DexKit 不会定位错。
+    // 唯一活调用链：全局崩溃处理 l3.uncaughtException(Thread, Throwable)
+    //   -> j3.c(Throwable)（TinkerCrashProtect）-> j3.a(stack)。
+    // 崩溃时扫到 Xposed 只会打一条 "have xposed: just clean tinker" 日志并
+    // 清掉 Tinker 热补丁，不直接封号；另一条调用（vv1/x$$d.a(File)I）无调用者，是死代码。
+    // v5 说它定位不到是错的：v5 只给了一个串去匹配一个同时用了两个串的方法。
+    // 另外核查过：8.0.79 的 dex 里没有任何 ArtMethod/入口校验检测
+    // （无 ArtMethod、GetArtMethod、isHooked、detectHook、InlineHook 串），
+    // 5 个主 native 库里也没有 Xposed/ArtMethod 串；"checkHook" 只是微信自己
+    // 的信号处理 hook 安装守卫，不是反 hook 检测。所以直接 Hook j3.a 让它
+    // 恒返回 false，与其它模块 Hook 同级风险，不会因此多出一个检测信号。
+    // 残留风险：j3.c 里还有一条独立的 "Class ref in pre-verified class"
+    // 异常信息检查，不走调用栈，本功能盖不住；服务端行为风控也藏不住。
+    // 本功能只降客户端崩溃栈被认出的概率，不承诺不封号。
+    override val defaultEnabled: Boolean = true
 
     private val methodCheckStackTraceElements by dexMethod(allowFailure = true) {
         searchPackages("com.tencent.mm.app")
         matcher {
-            usingEqStrings("com.zte.heartyservice.SCC.FrameworkBridge")
+            usingEqStrings(
+                "de.robv.android.xposed.XposedBridge",
+                "com.zte.heartyservice.SCC.FrameworkBridge"
+            )
         }
     }
 
+    @Volatile
+    private var loggedHookFired = false
+
     /**
      * 自检：定位失败（placeholder）即确认未挂载，诊断页列为“开着但没生效”。
-     * 8.0.79 上定位不到是已核实的事实，不是偶发失败。
      */
     override fun runtimeIssue(): String? {
         return if (methodCheckStackTraceElements.isPlaceholder) {
@@ -57,6 +75,11 @@ object PreventXposedDetection : SwitchFeature(), IResolveDex {
                     val returnType = (method as java.lang.reflect.Method).returnType
                     if (returnType == Boolean::class.javaPrimitiveType || returnType == java.lang.Boolean::class.java) {
                         result = false
+                        // 挂载证据（只记一次）：真正拦住一次栈扫描才记，日志从未出现即本功能在该机上一次也没起作用。
+                        if (!loggedHookFired) {
+                            loggedHookFired = true
+                            WeLogger.i("PreventXposedDetection", "blocked Xposed stack scan (j3.a -> false)")
+                        }
                     }
                 }
             } catch (e: Throwable) {
