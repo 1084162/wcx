@@ -8,19 +8,22 @@ import com.Johnny.wcx.utils.WeLogger
 /**
  * 调用栈 scrub：补全 PreventXposedDetection 只盖布尔检查方法的缺口。
  *
- * 已证实的检测点（微信 8.0.61 反编译，C1）：微信扫异常调用栈找 Xposed 框架签名，
- * 并用 Class.forName 探测框架类。已核实 8.0.79 的类名可能已变，本功能只按特征串
- * 过滤，不依赖微信内部类名。
+ * 已证实的检测点（微信 8.0.61 反编译，C1；8.0.79 实测确认）：微信扫异常调用栈
+ * 找 Xposed 框架签名（8.0.79 是 j3.a）。本功能只按特征串过滤，不依赖微信内部类名。
  *
  * 只在命中特征串时改结果，不命中时原样返回：
  * - Throwable.getStackTrace() / Thread.getStackTrace()：去掉类名含
  *   de.robv.android.xposed / io.github.libxposed / org.lsposed / com.Johnny.wcx 的帧；
- * - Class.forName(String)：请求 XposedBridge 或 FrameworkBridge 时抛 ClassNotFoundException。
- *   只拦这两个探测类名，不碰 ClassLoader.loadClass（框架自身走 loadClass 加载，
- *   拦它可能破坏模块运行）。
- * - v5 新增：Class.forName(String, boolean, ClassLoader) 三参数重载同样拦截
- *   （探测方换个重载就能绕过单参数版）；Thread.getAllStackTraces() 整表扫描
- *   也过滤含特征串的帧（单线程 getStackTrace 拦不住整表扫描）。
+ * - Thread.getAllStackTraces() 整表扫描也过滤含特征串的帧（单线程 getStackTrace
+ *   拦不住整表扫描）。
+ *
+ * v7 删掉了 Class.forName 拦截（单参数与三参数重载）：v5 加这两处拦截后，
+ * v5/v6 买家出现打开即闪退、到不了登录界面的报告。Class.forName 是 App 启动
+ * 类加载阶段最高频调用的方法之一，Hook 它本身就是启动期 ART 层风险；而
+ * forName 探测在 8.0.79 上是未经证实的向量（v6 扫 18 个 dex 只证实了 j3.a
+ * 的栈扫描检测，没有 forName 探测）。留下的栈过滤覆盖的是已证实的检测向量，
+ * 且只是 hookAfter 只读过滤、不抛异常，风险低得多。不要在没有真机验证的
+ * 情况下把 forName 拦截加回来。
  *
  * 去留判断（防封新思路）：保留默认开。它只改进程内读栈的结果，不发任何请求、
  * 不改任何上报字段；与已装应用列表不同，调用栈在服务端没有可比对的“真值”，
@@ -28,13 +31,13 @@ import com.Johnny.wcx.utils.WeLogger
  * 会增加 ArtMethod 暴露；微信若用其它方式读栈（如 native 层、其它字符串）
  * 或在 8.0.79 上改了检测点，本功能盖不住；只降低被栈扫描发现的可能。
  *
- * 挂载证据：首次真正过滤掉帧、首次拦住探测类名时各记一条日志；日志从未出现
- * 即本功能在该机上一次也没起作用，不要只看“没崩溃”就当它生效。
+ * 挂载证据：首次真正过滤掉帧时记一条日志；日志从未出现即本功能在该机上一次
+ * 也没起作用，不要只看“没崩溃”就当它生效。
  */
 @Feature(
     name = "清理调用栈中的框架痕迹",
     categories = ["系统与隐私"],
-    description = "过滤调用栈里含 Xposed/LSPosed/模块包名的帧，并对框架探测类名返回找不到类"
+    description = "过滤调用栈里含 Xposed/LSPosed/模块包名的帧"
 )
 object StackTraceScrubber : SwitchFeature() {
 
@@ -52,16 +55,8 @@ object StackTraceScrubber : SwitchFeature() {
         "com.zte.heartyservice"
     )
 
-    private val PROBE_CLASS_NAMES = setOf(
-        "de.robv.android.xposed.XposedBridge",
-        "com.zte.heartyservice.SCC.FrameworkBridge"
-    )
-
     @Volatile
     private var loggedFilter = false
-
-    @Volatile
-    private var loggedProbe = false
 
     override fun onEnable() {
         Throwable::class.reflekt().firstMethod {
@@ -109,44 +104,8 @@ object StackTraceScrubber : SwitchFeature() {
             }
         }
 
-        Class::class.reflekt().firstMethod {
-            name = "forName"
-            parameterCount = 1
-        }.hookBefore {
-            try {
-                val name = args.getOrNull(0) as? String
-                if (name != null && name in PROBE_CLASS_NAMES) {
-                    throwable = ClassNotFoundException(name)
-                    // 挂载证据（只记一次）：真正拦住一次探测类名才记。
-                    if (!loggedProbe) {
-                        loggedProbe = true
-                        WeLogger.i(TAG, "blocked Class.forName probe: $name")
-                    }
-                }
-            } catch (_: Throwable) {
-                // 探测拦截失败时放行原调用，不让拦截逻辑本身导致崩溃
-            }
-        }
-
-        // v5：三参数重载 Class.forName(String, boolean, ClassLoader) 同样拦截，
-        // 否则探测方换个重载就能绕过单参数版。
-        Class::class.reflekt().firstMethod {
-            name = "forName"
-            parameterCount = 3
-        }.hookBefore {
-            try {
-                val name = args.getOrNull(0) as? String
-                if (name != null && name in PROBE_CLASS_NAMES) {
-                    throwable = ClassNotFoundException(name)
-                    if (!loggedProbe) {
-                        loggedProbe = true
-                        WeLogger.i(TAG, "blocked Class.forName probe: $name")
-                    }
-                }
-            } catch (_: Throwable) {
-                // 探测拦截失败时放行原调用，不让拦截逻辑本身导致崩溃
-            }
-        }
+        // v7 已删 Class.forName 拦截（单参数与三参数重载）：见文件头注释。
+        // 只保留调用栈过滤（getStackTrace / getAllStackTraces），不碰类加载入口。
 
         // v5：Thread.getAllStackTraces() 是整表扫描的另一入口，只拦单线程
         // getStackTrace 盖不住它。只改含特征串的帧，其余线程/帧原样返回。

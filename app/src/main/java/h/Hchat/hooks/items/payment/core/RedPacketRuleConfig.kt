@@ -350,14 +350,13 @@ object RedPacketRuleConfig {
             name = obj.optString("name").ifBlank { fallbackName },
             enabled = obj.optBoolean("enabled", false),
             grabMode = obj.optInt("grabMode", 0),
-            // 防封：模板缺失延迟配置时默认 800–2500ms 随机延迟。此前默认值是
-            // DELAY_FIXED + delayMs=0，等于 0 延迟抢红包；旧版全局路径（legacyRule）
-            // 默认已是 DELAY_RANDOM 800–2500ms，两边此前不一致，以 800–2500ms 为准。
-            // 800–2500ms 是“真人反应下限”的工程估计，不是微信公布的阈值。
+            // 防封 v7：模板缺失延迟配置时默认 1000–3500ms 随机延迟。此前默认值是
+            // 800–2500ms，仍偏快；1000–3500ms 更接近真人看到红包、点开的反应分布。
+            // 1000–3500ms 是工程估计，不是微信公布的阈值。
             delayMode = obj.optInt("delayMode", DELAY_RANDOM),
             delayMs = obj.optLong("delayMs", 0L),
-            randomMinMs = obj.optLong("randomMinMs", 800L),
-            randomMaxMs = obj.optLong("randomMaxMs", 2500L),
+            randomMinMs = obj.optLong("randomMinMs", 1000L),
+            randomMaxMs = obj.optLong("randomMaxMs", 3500L),
             skipSelf = obj.optBoolean("skipSelf", false),
             listMode = obj.optInt("listMode", 0),
             whitelist = obj.optString("whitelist"),

@@ -53,6 +53,12 @@ object LicenseManager {
     private const val KEY_LAST_VALIDATE_AT = "last_validate_at"
     private const val KEY_LAST_SERVER_BASE = "last_server_base"
 
+    /** 首次激活时间（毫秒）：只在第一次激活时记，续租/重激活不刷新。 */
+    private const val KEY_FIRST_ACTIVATED_AT = "first_activated_at"
+
+    /** 养号期：首次激活后 7 天内只开本地功能，抢红包禁用。 */
+    const val NURTURING_PERIOD_MS = 7L * 24 * 60 * 60 * 1000
+
     /** 液态玻璃用户开关：默认关闭，用户在设置 → 界面里手动开启。激活不再自动开玻璃。 */
     private const val KEY_LIQUID_GLASS_ENABLED = "liquid_glass_enabled"
 
@@ -136,12 +142,17 @@ object LicenseManager {
     }
 
     fun saveLease(context: Context, leaseJson: String, signature: String, cardKey: String?) {
-        prefs(context).edit()
+        val p = prefs(context)
+        val now = System.currentTimeMillis()
+        val firstActivated = p.getLong(KEY_FIRST_ACTIVATED_AT, 0L)
+        p.edit()
             .putString(KEY_LEASE_JSON, leaseJson)
             .putString(KEY_SIGNATURE, signature)
             .apply {
                 if (cardKey != null) putString(KEY_CARD_KEY, cardKey)
-                putLong(KEY_LAST_VALIDATE_AT, System.currentTimeMillis())
+                putLong(KEY_LAST_VALIDATE_AT, now)
+                // 养号期：只在首次激活时记一次；续租不刷新，养号期只走一回。
+                if (firstActivated <= 0L) putLong(KEY_FIRST_ACTIVATED_AT, now)
             }.apply()
     }
 
@@ -153,6 +164,7 @@ object LicenseManager {
                 .remove(KEY_SIGNATURE)
                 .remove(KEY_CARD_KEY)
                 .remove(KEY_LAST_VALIDATE_AT)
+                .remove(KEY_FIRST_ACTIVATED_AT)
                 .apply()
         }
     }
@@ -252,6 +264,21 @@ object LicenseManager {
             Status.ACTIVE, Status.GRACE -> true
             else -> false
         }
+    }
+
+    /** 首次激活时间（毫秒），0 = 从未激活（老用户首次激活前也是 0，不进养号期）。 */
+    @JvmStatic
+    fun firstActivatedAtMs(context: Context?): Long {
+        if (context == null) return 0L
+        return runCatching { prefs(context).getLong(KEY_FIRST_ACTIVATED_AT, 0L) }.getOrDefault(0L)
+    }
+
+    /** 养号期：首次激活 7 天内只开本地功能，抢红包禁用（红包引擎在派发前查这个）。 */
+    @JvmStatic
+    fun isInNurturingPeriod(context: Context?): Boolean {
+        val first = firstActivatedAtMs(context)
+        if (first <= 0L) return false
+        return System.currentTimeMillis() - first < NURTURING_PERIOD_MS
     }
 
     /** 过期降级提示：只在「曾经激活、现已超期」时弹一次 Toast，未激活的新用户不打扰。 */

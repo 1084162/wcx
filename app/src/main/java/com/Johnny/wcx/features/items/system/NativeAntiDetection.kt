@@ -12,9 +12,9 @@ import kotlin.io.path.div
 import kotlin.io.path.writeText
 
 @Feature(
-    name = "阻止 Native 检测",
+    name = "高强度反检测（实验性）",
     categories = ["系统与隐私"],
-    description = "在 Native 层拦截 /proc/self/maps 扫描、链接库枚举、模块安装探测与反调试, 防止微信通过绕过 Java Hook 的方式检测本模块与 Hook 框架。需重启微信后生效 (实验性)"
+    description = "在 Native 层拦截 /proc/self/maps 扫描、链接库枚举、模块安装探测与反调试, 防止微信通过绕过 Java Hook 的方式检测本模块与 Hook 框架。需重启微信后生效。警告：它用 native inline hook 改写 libc 函数头，hook 本身就可能被微信的代码段校验发现，是双刃剑；默认关闭，只建议懂风险的用户手动开启。"
 )
 object NativeAntiDetection : SwitchFeature() {
     // 防封：保持默认关闭。它用 native inline hook 改写 libc 函数头，若微信做 libc
