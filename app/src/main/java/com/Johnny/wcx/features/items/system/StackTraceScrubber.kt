@@ -46,7 +46,10 @@ object StackTraceScrubber : SwitchFeature() {
         "de.robv.android.xposed",
         "io.github.libxposed",
         "org.lsposed",
-        "com.Johnny.wcx"
+        "com.Johnny.wcx",
+        // v6：8.0.79 的 j3.a 还认 "com.zte.heartyservice.SCC.FrameworkBridge"，
+        // 崩溃栈里若有它的帧，之前不在过滤名单里，会被 j3.a 扫到。
+        "com.zte.heartyservice"
     )
 
     private val PROBE_CLASS_NAMES = setOf(
