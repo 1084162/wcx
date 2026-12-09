@@ -31,7 +31,12 @@ object FeaturesLoader {
         val allFeatures = FeaturesProvider.ALL_HOOK_ITEMS
         val allDexItems = allFeatures.filterIsInstance<IResolveDex>()
 
-        val outdatedItems = DexCacheManager.getOutdatedItems(allDexItems)
+        // v8：缓存有效性计算本身可能抛（如 cacheDir 创建 IO 失败），原来会直接打断
+        // 整个 loadFeatures、所有功能都不启动。失败时降级为“全部过期”，走正常
+        // 的修复流程（Dex 重扫），而不是静默全灭。
+        val outdatedItems = runCatching { DexCacheManager.getOutdatedItems(allDexItems) }
+            .onFailure { WeLogger.e(TAG, "failed to check cache validity, treating all as outdated", it) }
+            .getOrDefault(allDexItems)
         val validItems = allDexItems - outdatedItems.toSet()
 
         if (outdatedItems.isNotEmpty())
@@ -102,7 +107,10 @@ object FeaturesLoader {
         }
 
         if (TargetProcesses.isInMain && Preferences.showStartupToast) {
-            showToast("呆萌定制加载成功!")
+            // v8：Toast 本身也可能抛（如无可用 Activity），包住，别让最后一行
+            // 把整轮已装好的功能判定为失败。
+            runCatching { showToast("呆萌定制加载成功!") }
+                .onFailure { WeLogger.e(TAG, "startup toast failed", it) }
         }
     }
 
@@ -138,7 +146,8 @@ object FeaturesLoader {
                     // 已命中的委托此时已经可用；hook 仍然跳过（见 loadFeatures），
                     // 等 DexKit 把缺失的部分补齐、cache 更新后下次启动即完整。
                 }
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
+                // v8：捕 Throwable——Error（如解析时 OOM）也不得打断整轮缓存加载。
                 WeLogger.e(TAG, "cache load failed for $path", e)
                 runCatching { DexCacheManager.deleteCache(path) }
                 failedItems += item
@@ -192,16 +201,21 @@ object FeaturesLoader {
             }
 
             val boundActivity = activity
-            withContext(Dispatchers.Main) {
-                showComposeDialog(boundActivity, directlyDismissable = false) {
-                    DexResolver(
-                        boundActivity,
-                        brokenItems,
-                        MainScope(),
-                        onDismiss
-                    )
+            // v8：showComposeDialog 本身可能抛（如 Activity 正在销毁时 BadToken），
+            // 必须包住——否则异常逃出 launch 协程走默认处理器，等同未捕获异常。
+            // 弹不出只记日志，不影响已加载的功能。
+            runCatching {
+                withContext(Dispatchers.Main) {
+                    showComposeDialog(boundActivity, directlyDismissable = false) {
+                        DexResolver(
+                            boundActivity,
+                            brokenItems,
+                            MainScope(),
+                            onDismiss
+                        )
+                    }
                 }
-            }
+            }.onFailure { WeLogger.e(TAG, "failed to show dex-repair dialog", it) }
         }
     }
 }

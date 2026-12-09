@@ -59,27 +59,38 @@ object WeLauncher {
             }, "WCX-ExitReason").apply { isDaemon = true }.start()
         }
 
-        ParcelableFixer.init()
+        // v8：下面几个 init 调用点原来无包装，各自内部是否包了不管，调用点再包一层——
+        // 任一 init 抛错都只记日志，不中断后面的启动链、不透传到主线程。
+        runCatching { ParcelableFixer.init() }
+            .onFailure { WeLogger.e(TAG, "ParcelableFixer.init failed", it) }
 
         // 兜底：「资源表里有 ID、APK 里没有文件」的 res/raw/*.svg 会让微信自己 inflate 时闪退，
         // 这里只对该类资源做降级（其它资源零开销），详见 ResourceFallbackGuard 注释。
-        com.Johnny.wcx.utils.fix.ResourceFallbackGuard.install()
+        runCatching { com.Johnny.wcx.utils.fix.ResourceFallbackGuard.install() }
+            .onFailure { WeLogger.e(TAG, "ResourceFallbackGuard.install failed", it) }
 
         // dex 缓存 key 只跟「微信版本 / 微信客户端版本」，不跟随模块构建指纹：
         // 缓存里存的是微信侧的类与方法描述符（com.tencent.mm.*），与模块自身 R8 混淆结果无关，
         // 所以同版本号的多次 dev 构建应当直接复用缓存（没有改动功能就不该整轮重新适配）。
-        // 单个功能是否需要重新解析由 DexCacheManager 的 methodHash 决定：构建期生成器按
-        // resolveDex 源码算哈希，只有该功能的定位实现变了、或缓存缺 key 时才重新解析。
-        DexCacheManager.init(
-            if (!Preferences.resetDexCacheOnHotUpdate) "${HostInfo.versionName}${HostInfo.versionCode}"
-            else "${BuildConfig.VERSION_NAME}${BuildConfig.VERSION_CODE}${BuildConfig.CLIENT_VERSION_ARM64}"
-        )
+        // 单个功能是否需要重新解析由 DexCacheManager 按 key 完整性判定（v8 已停用
+        // methodHash，见 DexCacheManager 注释）。
+        // v8：DexCacheManager.init 同样包起来（clearAllCache 删文件等 IO 可能抛错）；
+        // 注意 methodHash 校验已在 v8 停用（见 DexCacheManager 注释），只按 key 完整性判定。
+        runCatching {
+            DexCacheManager.init(
+                if (!Preferences.resetDexCacheOnHotUpdate) "${HostInfo.versionName}${HostInfo.versionCode}"
+                else "${BuildConfig.VERSION_NAME}${BuildConfig.VERSION_CODE}${BuildConfig.CLIENT_VERSION_ARM64}"
+            )
+        }.onFailure { WeLogger.e(TAG, "DexCacheManager.init failed", it) }
 
         if (TargetProcesses.isInMain) {
             val appContext = context.applicationContext ?: context
-            ActivityProxy.init(appContext)
-            LocalAdaptationEngine.init(appContext)
-            SelfHealingMonitor.init()
+            runCatching { ActivityProxy.init(appContext) }
+                .onFailure { WeLogger.e(TAG, "ActivityProxy.init failed", it) }
+            runCatching { LocalAdaptationEngine.init(appContext) }
+                .onFailure { WeLogger.e(TAG, "LocalAdaptationEngine.init failed", it) }
+            runCatching { SelfHealingMonitor.init() }
+                .onFailure { WeLogger.e(TAG, "SelfHealingMonitor.init failed", it) }
 
             // 主线程卡死取证：心跳停摆 3 秒即抓主线程堆栈落盘（同时写 WCX 运行日志与
             // SharedPreferences，进程被杀后仍能在「模块自检」里看到）。此前这个看门狗
@@ -87,15 +98,22 @@ object WeLauncher {
             runCatching { MainThreadWatchdog.install() }
                 .onFailure { WeLogger.w(TAG, "main thread watchdog install failed: ${it.message}") }
 
-            val prefs =
+            val prefs = runCatching {
                 context.getSharedPreferences("${PackageNames.WECHAT}_preferences", Context.MODE_PRIVATE)
-            RuntimeConfig.mmPrefs = prefs
+            }.onFailure { WeLogger.e(TAG, "failed to read WeChat prefs", it) }.getOrNull()
+            if (prefs != null) {
+                RuntimeConfig.mmPrefs = prefs
+            }
 
             // fix up Jetpack Compose
             // fuck you google
-            Resources::class.java.getDeclaredMethod("getString", int).hookBeforeDirectly {
-                result = runCatching { invokeOriginal() }.getOrNull() ?: "null"
-            }
+            // v8：hook 注册调用点包起来——getDeclaredMethod/hookBeforeDirectly 任一抛错
+            // 都只记日志，不中断后面的 FeaturesLoader.loadFeatures。
+            runCatching {
+                Resources::class.java.getDeclaredMethod("getString", int).hookBeforeDirectly {
+                    result = runCatching { invokeOriginal() }.getOrNull() ?: "null"
+                }
+            }.onFailure { WeLogger.e(TAG, "failed to hook Resources.getString", it) }
         }
 
         runCatching {

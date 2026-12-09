@@ -68,12 +68,12 @@ private val dexScanSemaphore = Semaphore(3)
 private sealed class ScanProgress {
     data class Start(val displayName: String) : ScanProgress()
     data class Complete(val displayName: String) : ScanProgress()
-    data class Failed(val displayName: String, val error: Exception) : ScanProgress()
+    data class Failed(val displayName: String, val error: Throwable) : ScanProgress()
 }
 
 private sealed class ScanResult {
     data class Success(val displayName: String) : ScanResult()
-    data class Failed(val displayName: String, val error: Exception) : ScanResult()
+    data class Failed(val displayName: String, val error: Throwable) : ScanResult()
 }
 
 private sealed class DialogPhase {
@@ -131,9 +131,11 @@ fun DexResolver(
             DexCacheManager.saveItemCache(item)
             progressChannel.send(ScanProgress.Complete(displayName))
             ScanResult.Success(displayName)
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
+            // v8：捕 Throwable 不只是 Exception——Error（如 OOM/StackOverflowError）
+            // 否则会逃出 launch，经 SupervisorJob 默认处理器走未捕获异常。
             WeLogger.e(TAG, "failed to scan: $displayName", e)
-            progressChannel.send(ScanProgress.Failed(displayName, e))
+            runCatching { progressChannel.send(ScanProgress.Failed(displayName, e)) }
             ScanResult.Failed(displayName, e)
         }
     }
@@ -199,7 +201,8 @@ fun DexResolver(
                         "解析完成：成功 " + succeededNames.size + " 个，已立即启用 " + started + " 个（其余等待下次启动）"
                     )
                 }
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
+                // v8：同上，捕 Throwable，Error 也不得逃出协程。
                 WeLogger.e(TAG, "scanning failed", e)
                 phase = DialogPhase.Error("扫描过程中发生未知错误: ${e.message}")
             }
