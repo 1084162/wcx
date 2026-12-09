@@ -96,8 +96,10 @@ class RedPacketSettings @JvmOverloads constructor(
         // 可改：直接改这两个 prefs 键 hb_grab_daily_limit / hb_grab_hourly_limit 的值。
         const val KEY_GRAB_DAILY_LIMIT = "hb_grab_daily_limit"
         const val KEY_GRAB_HOURLY_LIMIT = "hb_grab_hourly_limit"
-        const val DEFAULT_GRAB_DAILY_LIMIT = 50
-        const val DEFAULT_GRAB_HOURLY_LIMIT = 10
+        // 防封 v7：上限压低，每天 30 个、每小时 6 个。此前每天 50、每小时 10。
+        // 计数的是派发次数，不是抢到次数；UI 路后续被过滤也算一次（取保守）。
+        const val DEFAULT_GRAB_DAILY_LIMIT = 30
+        const val DEFAULT_GRAB_HOURLY_LIMIT = 6
         const val KEY_GRAB_COUNT_DAY = "hb_grab_count_day_v1"
         const val KEY_GRAB_DAY_KEY = "hb_grab_day_key_v1"
         const val KEY_GRAB_COUNT_HOUR = "hb_grab_count_hour_v1"

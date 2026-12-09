@@ -33,6 +33,7 @@ import h.Hchat.hooks.items.payment.reply.RedPacketAutoReply;
 import h.Hchat.hooks.items.payment.reply.RedPacketWishSender;
 import h.Hchat.utils.KavaReflector;
 import com.Johnny.wcx.features.api.ui.UiMessageSender;
+import com.Johnny.wcx.license.LicenseManager;
 
 /**
  * RedPacketHooker - 红包抢包核心逻辑
@@ -332,6 +333,16 @@ public class RedPacketHooker {
     private String getRedBagRejectReason(String sender, String talker,
                                          String content, String exclusiveRecvUser,
                                          String nativeUrl) {
+        // 防封 v7 养号期：首次激活 7 天内的号不抢红包（本地功能照常）。
+        // 卡点在唯一派发入口 processDetectedRedBag 的拒绝判定，静默/UI 两路
+        // 都走这里。老用户（首次激活时间未记录）不进养号期。
+        try {
+            if (LicenseManager.isInNurturingPeriod(hostContext)) {
+                return "养号期：激活 7 天内不抢红包";
+            }
+        } catch (Throwable ignored) {
+            // 判断失败时放行，不让养号期逻辑本身堵住抢包
+        }
         refreshFastSettingsCache();
         String my = sFastMyWxid;
         if (TextUtils.isEmpty(my)) my = getLoginWxid();

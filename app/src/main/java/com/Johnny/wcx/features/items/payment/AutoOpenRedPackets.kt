@@ -65,9 +65,12 @@ import kotlin.random.Random
 @SuppressLint("DiscouragedApi")
 @Feature(name = "自动抢红包", categories = ["红包与支付"], description = "监听消息并自动拆开红包")
 object AutoOpenRedPackets : ClickableFeature(), IResolveDex {
-    override val defaultEnabled: Boolean = true
+    // 防封 v7：默认关。抢红包是默认开的功能里风险最高的（高频自动抢先触功能
+    // 限制，再犯封号）；v6/v5 买家闪退后用户已同意把抢红包改成默认关。用户想抢
+    // 自己在设置里开（开时有警告弹窗）。引擎总闸与本开关同步，见 onEnable。
+    override val defaultEnabled: Boolean = false
 
-    // 碰网络（抢红包发请求（用户已决定默认开；安全模式下关闭））：安全模式下关闭。
+    // 碰网络（抢红包发请求；v7 起默认关，安全模式下关闭）：安全模式下关闭。
     override val isNetworkTouching: Boolean = true
     private const val TAG = "AutoOpenRedPackets"
 
@@ -118,10 +121,13 @@ object AutoOpenRedPackets : ClickableFeature(), IResolveDex {
     private var packetAutoReply by WePrefs.prefOption("red_packet_auto_reply", "")
 
     // ── 新增：私聊/群聊分离延迟配置 ─────────────────────────────────────────────────
-    private var packetDelayMinPrivate by WePrefs.prefOption("red_packet_delay_min_private", "200")
-    private var packetDelayMaxPrivate by WePrefs.prefOption("red_packet_delay_max_private", "500")
-    private var packetDelayMinGroup by WePrefs.prefOption("red_packet_delay_min_group", "300")
-    private var packetDelayMaxGroup by WePrefs.prefOption("red_packet_delay_max_group", "800")
+    // 防封 v7：延迟默认 1000–3500ms。此前私聊 200–500ms、群聊 300–800ms，
+    // 亚秒级反应不像真人。注意：这四个值目前没有调用方（实际抢红包走 Hchat
+    // 引擎），改默认值是为与引擎保持一致，避免将来接上时沿用旧的快延迟。
+    private var packetDelayMinPrivate by WePrefs.prefOption("red_packet_delay_min_private", "1000")
+    private var packetDelayMaxPrivate by WePrefs.prefOption("red_packet_delay_max_private", "3500")
+    private var packetDelayMinGroup by WePrefs.prefOption("red_packet_delay_min_group", "1000")
+    private var packetDelayMaxGroup by WePrefs.prefOption("red_packet_delay_max_group", "3500")
 
     // ── 极速模式 ──────────────────────────────────────────────────────────────────
     private var packetSpeedMode by WePrefs.prefOption("red_packet_speed_mode", false)
