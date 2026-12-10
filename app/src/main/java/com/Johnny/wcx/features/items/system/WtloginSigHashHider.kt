@@ -120,7 +120,7 @@ object WtloginSigHashHider : SwitchFeature(), IResolveDex {
                 val current = qField.getStatic() as? ByteArray
                 // 空值不伪造：若某设备 signatures[0] 为空，官方发的是 MD5("")，
                 // 换成官方证书哈希反而自证篡改；只换非空且不是官方值的。
-                if (current.isNullOrEmpty()) return@hookAfter
+                if (current == null || current.isEmpty()) return@hookAfter
                 if (current.contentEquals(target)) return@hookAfter
                 qField.setStatic(target.copyOf())
                 if (!loggedReplace) {
