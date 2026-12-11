@@ -123,6 +123,12 @@ object WeLauncher {
         // 卡密过期降级提示：只在「曾经激活、现已超期」时弹 Toast，未激活不打扰。
         runCatching { LicenseManager.notifyIfExpired(context) }
 
+        // 语音版（daimeng-voice）：Hchat 子系统只装语音转发（+微信公共 API）。
+        // 本分支才引导；safe/full 分支不引导。卡密门禁在 HchatBootstrap
+        // 入口处原样保留（未激活不引导），和安全版一致。
+        runCatching { com.Johnny.wcx.features.hchat.HchatBootstrap.install(context) }
+            .onFailure { WeLogger.e(TAG, "Hchat bootstrap failed", it) }
+
         // 安全版：Hchat 脚本子系统（含自动抢红包引擎与脚本插件）已下线，不引导。
 
     }

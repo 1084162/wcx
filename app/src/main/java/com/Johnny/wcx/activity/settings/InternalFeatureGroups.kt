@@ -59,6 +59,11 @@ internal object InternalFeatureGroups {
 /**
  * 功能列表的统一取数口径：总列表里剥掉归属型子功能。
  * 功能页、首页搜索、分类计数、已启用统计都应该用它，保证「列表里看到的 = 能直接找到的」。
+ *
+ * 语音版（daimeng-voice）：再按白名单过滤，只显示设置入口 + 9 个防封开关，
+ * 其余功能不在设置里出现。
  */
 internal val VisibleHookItems: List<BaseFeature>
-    get() = FeaturesProvider.ALL_HOOK_ITEMS.filterNot { InternalFeatureGroups.isHidden(it.name) }
+    get() = FeaturesProvider.ALL_HOOK_ITEMS
+        .filterNot { InternalFeatureGroups.isHidden(it.name) }
+        .filter { com.Johnny.wcx.features.core.VoiceEdition.isVoiceOnlyFeature(it) }

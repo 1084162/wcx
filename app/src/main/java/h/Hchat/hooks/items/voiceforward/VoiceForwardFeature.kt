@@ -1057,7 +1057,9 @@ private class VoiceForwardHooker(
     }
 
     private fun chatForwardEnabled(): Boolean {
-        return voiceSwitchEnabled(VoiceForwardSettings.KEY_CHAT_FORWARD_ENABLE)
+        // 语音版（daimeng-voice）：聊天语音转发默认开，装上激活后长按语音即可转发。
+        // 其余子开关（保存/收藏/多选/合并）仍默认关，走 voiceSwitchEnabled。
+        return prefs.getBoolean(VoiceForwardSettings.KEY_CHAT_FORWARD_ENABLE, true)
     }
 
     private fun chatSaveEnabled(): Boolean {

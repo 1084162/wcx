@@ -62,7 +62,9 @@ object ModuleLoader {
         WeLogger.i(TAG, "hot-reloading in entry point ${savedLoaderService.entryPointName}")
 
         // Disable all currently active features
-        val allFeatures = FeaturesProvider.ALL_HOOK_ITEMS
+        // 语音版（daimeng-voice）：热重载也只重开白名单内的功能，否则这里会把
+        // 被 FeaturesLoader 拦掉的功能重新 startup 起来。
+        val allFeatures = FeaturesProvider.ALL_HOOK_ITEMS.filter { com.Johnny.wcx.features.core.VoiceEdition.isVoiceOnlyFeature(it) }
         WeLogger.i(TAG, "disabling ${allFeatures.count { it.isActive }} active features for hot-reload")
 
         allFeatures.forEach { feature ->

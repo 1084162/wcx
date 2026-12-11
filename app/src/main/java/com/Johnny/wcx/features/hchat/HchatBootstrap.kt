@@ -101,17 +101,14 @@ object HchatBootstrap {
                             UIRegistry.get()
                         )
 
-                        // 4. 只装脚本最小集：先 onInit（注册设置 provider），再 install。
-                        // 群成员变动提醒 = Hchat 的「进退群监控」（上游 groupleave 包完整实现：
-                        // 退群/进群检测 + 用自己账号发文本/卡片/媒体 + 监听群名单 + 延迟 + @群成员）。
-                        // 它自己的开关在设置页里（GroupLeaveMonitorSettings.KEY_ENABLE，默认关），
-                        // 这里只负责把 Feature 装上，不改变默认行为。
-                        // GroupRenameMonitorFeature = 群名称变更监控（同上，默认关）。
-                        // 安全版：只装微信公共 API（无脚本、无监控、无抢红包）。
-                        // 自动抢红包、进退群监控、群改名监控、脚本插件均已移除注册；
-                        // 且 WeLauncher 已不再调用本引导，整个子系统处于下线状态。
+                        // 语音版（daimeng-voice）：只装微信公共 API + 语音转发。
+                        // 卡密门禁在本函数入口处原样保留（未激活不引导），和安全版一致。
+                        // 其余 Hchat 功能（会话分组/防撤回/自动回复/抢红包/脚本插件等）
+                        // 一律不装。语音转发的开关默认开（见 VoiceForwardFeature，
+                        // 仅聊天转发默认开），激活后长按语音即可转发。
                         val features = listOf(
                             WechatApiFeature(),
+                            h.Hchat.hooks.items.voiceforward.VoiceForwardFeature(),
                         )
                         val initialized = ArrayList<Feature>(features.size)
                         for (feature in features) {
