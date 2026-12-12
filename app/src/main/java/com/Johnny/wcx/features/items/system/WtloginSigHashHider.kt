@@ -15,7 +15,8 @@ import dev.ujhhgtg.reflekt.reflekt
  * 已证实的检测点（微信 8.0.79 原包静态分析，2026-12-10）：
  * - 登录 SDK `Lhe6/d;-><init>(Context, I)`（classes17.dex）：初始化时
  *   `getPackageInfo(pkg, 0x40)` → `signatures[0].toByteArray()` →
- *   `ke6/d.k(...)`（纯 Java MD5）→ 存入静态字段 `he6/h.q`（[B），随后
+ *   `ke6/d.k(...)`（纯 Java MD5）→ 存入实例字段 `this.a.q`
+ *   （a: he6/h，q: [B），随后
  *   被 `he6/i.g` / `he6/i.h`（登录包构造器）读走，随登录握手发给登录
  *   服务器。这是全包唯一一处把“微信自己签名哈希”发给服务端的地方。
  *   改版的签名必然不是官方签名，所以每次登录都在告诉服务端签名不是官方的。
@@ -27,8 +28,8 @@ import dev.ujhhgtg.reflekt.reflekt
  * - 绝不动 `ke6/d.k` 本身：`k()` 全包共 5 处调用方，后 4 处全是密钥派生
  *   （设备密钥、会话密钥、token 缓存 3DES 密钥、登录包密钥），全局 Hook
  *   返回固定值会破坏登录加密，登录直接失败。
- * - 只 Hook `he6/d.<init>` 的 hookAfter：构造完成时签名哈希已写入静态
- *   `he6/h.q`，本功能只把该字段换成官方 16 字节常量，不碰 `k()` 调用、
+ * - 只 Hook `he6/d.<init>` 的 hookAfter：构造完成时签名哈希已写入
+ *   `this.a.q`，本功能只把该字段换成官方 16 字节常量，不碰 `k()` 调用、
  *   不碰其它任何字段。`he6/i.g` / `he6/i.h` 随后读到的就是官方值。
  * - 三重守卫：q 为空不伪造（若某设备 signatures[0] 为空，官方发的是
  *   MD5("")，换成官方证书哈希反而自证篡改）；q 已是官方值不重复写；
@@ -75,7 +76,7 @@ object WtloginSigHashHider : SwitchFeature(), IResolveDex {
         }
     }
 
-    /** 签名哈希持有类 he6/h（静态字段 q:[B）。 */
+    /** 签名哈希持有类 he6/h（实例字段 q:[B，挂在 he6/d.a 上）。 */
     private val classHe6H by dexClass(allowFailure = true) {
         matcher {
             className = "he6.h"
@@ -106,8 +107,12 @@ object WtloginSigHashHider : SwitchFeature(), IResolveDex {
             WeLogger.w(TAG, "Wtlogin 类 he6.d/he6.h 定位失败，本项未挂载")
             return
         }
-        // he6/d.<init>(Context, int)：构造完成时签名哈希已写入静态 he6/h.q；
-        // hookAfter 里只把该字段换成官方常量，不碰 ke6/d.k 本身。
+        // he6/d.<init>(Context, int)：构造完成时签名哈希已写入实例字段
+        // this.a.q（a: he6/h，q: [B）；hookAfter 里只把该字段换成官方
+        // 常量，不碰 ke6/d.k 本身。
+        // 注意：q 是实例字段不是静态字段。2026-12-12 原生版查出旧写法
+        // 用 getStatic/setStatic 读写 q 必抛异常被吞，开关开了等于没开
+        // （safe-10/voice-1/buyer3 均受影响），voice-2 改为写 this.a.q。
         val ctor = classHe6D.reflekt().firstConstructorOrNull {
             parameters(Context::class, Int::class)
         }
@@ -117,14 +122,18 @@ object WtloginSigHashHider : SwitchFeature(), IResolveDex {
         }
         ctor.hookAfter {
             try {
-                val qField = classHe6H.reflekt().firstFieldOrNull { name = "q" } ?: return@hookAfter
+                val d = thisObject ?: return@hookAfter
+                val sigInfo = d.reflekt().firstFieldOrNull { name = "a" }?.get()
+                    ?: return@hookAfter
+                val qField = sigInfo.reflekt().firstFieldOrNull { name = "q" }
+                    ?: return@hookAfter
                 if (qField.type != ByteArray::class.java) return@hookAfter
-                val current = qField.getStatic() as? ByteArray
+                val current = qField.get() as? ByteArray
                 // 空值不伪造：若某设备 signatures[0] 为空，官方发的是 MD5("")，
                 // 换成官方证书哈希反而自证篡改；只换非空且不是官方值的。
                 if (current == null || current.isEmpty()) return@hookAfter
                 if (current.contentEquals(target)) return@hookAfter
-                qField.setStatic(target.copyOf())
+                qField.set(target.copyOf())
                 if (!loggedReplace) {
                     loggedReplace = true
                     WeLogger.i(TAG, "replaced he6/h.q with official signature MD5")
