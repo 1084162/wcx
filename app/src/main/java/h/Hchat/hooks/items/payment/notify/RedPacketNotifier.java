@@ -125,10 +125,6 @@ public class RedPacketNotifier {
                 if (vibrate) builder.setVibrate(new long[]{0, 180, 80, 180});
             }
             if (contentIntent != null) builder.setContentIntent(contentIntent);
-            android.graphics.Bitmap customAvatar =
-                    h.Hchat.hooks.items.customfriendavatar.CustomFriendAvatarStore
-                            .loadNotificationBitmap(hostContext, talker);
-            if (customAvatar != null) builder.setLargeIcon(customAvatar);
 
             nm.notify(nextNotifyId(nativeUrl, idSalt), builder.build());
             if (Build.VERSION.SDK_INT >= 26 && sound) {

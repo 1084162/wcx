@@ -43,6 +43,9 @@ import kotlin.random.Random
 @Feature(name = "自动接收转账", categories = ["红包与支付"], description = "监听消息并自动接收转账（支付场景风控权重更高，默认关闭）")
 object AutoAcceptTransfers : ClickableFeature(), WeDatabaseListenerApi.IInsertListener {
 
+    // 买家专属版：默认开。
+    override val defaultEnabled: Boolean = true
+
     private const val TAG = "AutoAcceptTransfers"
 
     private var transferNotif by WePrefs.prefOption("transfer_notification", false)

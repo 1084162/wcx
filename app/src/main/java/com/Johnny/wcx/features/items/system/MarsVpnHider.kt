@@ -35,12 +35,13 @@ import dev.ujhhgtg.reflekt.reflekt
 @Feature(
     name = "Mars VPN 上报隐藏（实验性）",
     categories = ["系统与隐私"],
-    description = "拦截 Mars 长连接层的 VPN 状态上报（isVpnConnected / getVpnStatus → false）。默认关闭；不影响 VPN 的实际连接。提醒：挂 VPN 用微信本身有风险，最稳妥是别挂 VPN，需重启微信后生效。"
+    description = "拦截 Mars 长连接层的 VPN 状态上报（isVpnConnected / getVpnStatus → false）。买家专属版默认开启；不影响 VPN 的实际连接。提醒：挂 VPN 用微信本身有风险，最稳妥是别挂 VPN，需重启微信后生效。"
 )
 object MarsVpnHider : SwitchFeature(), IResolveDex {
 
     // 默认关（见文件头注释）：伪造上报 + 无真机验证，只做 opt-in。
-    override val defaultEnabled: Boolean = false
+    // 买家专属版：低风险防封开关默认开启，买家不用自己动手。
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "MarsVpnHider"
 

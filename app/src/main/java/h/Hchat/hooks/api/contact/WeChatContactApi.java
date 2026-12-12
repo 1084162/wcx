@@ -5,7 +5,6 @@ import android.content.ContentValues;
 
 import h.Hchat.dexkit.DexFinder;
 import h.Hchat.hooks.api.media.WeChatInternalServices;
-import h.Hchat.hooks.items.protobuf.ProtobufPacketRuntime;
 import h.Hchat.hooks.api.net.WeChatNetworkDispatcher;
 import h.Hchat.utils.KavaReflector;
 import h.Hchat.hooks.api.model.ContactLabelBean;
@@ -1112,12 +1111,7 @@ public final class WeChatContactApi {
             JSONObject payload = new JSONObject();
             payload.put("2", 1);
             payload.put("3", item);
-            return ProtobufPacketRuntime.send(
-                    "/cgi-bin/micromsg-bin/modifycontactlabellist",
-                    638,
-                    payload.toString(),
-                    null
-            );
+            return false; // 买家专属版：protobuf 发包功能已删除
         } catch (Throwable e) {
             log("修改好友标签PB发包异常: " + e.getMessage());
             return false;
@@ -1131,12 +1125,7 @@ public final class WeChatContactApi {
             payload.put("2", username);
             payload.put("3", new JSONObject().put("1", remarkName == null ? "" : remarkName));
             if (!TextUtils.isEmpty(roomName)) payload.put("4", roomName);
-            return ProtobufPacketRuntime.send(
-                    "/cgi-bin/micromsg-bin/setcontactproperty",
-                    10022,
-                    payload.toString(),
-                    null
-            );
+            return false; // 买家专属版：protobuf 发包功能已删除
         } catch (Throwable e) {
             log("修改好友备注PB发包异常: " + e.getMessage());
             return false;

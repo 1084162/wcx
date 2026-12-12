@@ -100,7 +100,6 @@ import com.Johnny.wcx.activity.TransparentActivity
 import com.Johnny.wcx.constants.PackageNames
 import com.Johnny.wcx.constants.Preferences
 import com.Johnny.wcx.features.api.core.WeApi
-import com.Johnny.wcx.features.items.debug.ResetDexCache
 import com.Johnny.wcx.license.LicenseManager
 import com.Johnny.wcx.license.LiquidGlassCard
 import com.Johnny.wcx.license.LiquidGlassGate
@@ -355,7 +354,7 @@ fun SettingsPager(
                     title = "重置适配信息",
                     summary = "清除 DEX 缓存, 等待下次启动时重新适配",
                     icon = MaterialSymbols.Outlined.Build_circle,
-                    onClick = { ResetDexCache.onClick(context) },
+                    onClick = { /* 买家专属版：重置适配入口已删除 */ },
                 )
                 PrefSwitch(
                     key = Preferences.RESET_DEX_ON_HOT_UPDATE,

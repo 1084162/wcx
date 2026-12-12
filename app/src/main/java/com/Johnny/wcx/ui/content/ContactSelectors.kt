@@ -81,8 +81,6 @@ import com.Johnny.wcx.features.api.core.models.IWeContact
 import com.Johnny.wcx.features.api.core.models.WeContact
 import com.Johnny.wcx.features.api.core.models.WeGroup
 import com.Johnny.wcx.features.api.core.models.WeOfficialAccount
-import com.Johnny.wcx.features.items.chat.ConversationAggregation
-import com.Johnny.wcx.features.items.chat.ConversationGrouping
 import com.Johnny.wcx.preferences.WePrefs
 import com.Johnny.wcx.ui.utils.RequestFullScreenDialog
 import com.Johnny.wcx.utils.WeLogger
@@ -235,24 +233,8 @@ fun BaseContactSelector(
                     val labelMap = labels.associate { label ->
                         label.labelName to WeContactLabelApi.getContactsByLabelId(label.labelId).toSet()
                     }
-                    val aggregation = if (ConversationAggregation.isEnabled) {
-                        ConversationAggregation.aggregationFolders().map { folder ->
-                            ContactFilterOption(
-                                id = folder.id,
-                                name = folder.name,
-                                wxIds = ConversationAggregation.folderMembers(folder.id).toSet(),
-                            )
-                        }
-                    } else {
-                        emptyList()
-                    }
-                    val grouping = if (ConversationGrouping.isEnabled) {
-                        ConversationGrouping.groupFilterOptions(currentLocalizedContext.value).map { group ->
-                            ContactFilterOption(group.id, group.name, group.members.toSet())
-                        }
-                    } else {
-                        emptyList()
-                    }
+                    val aggregation = emptyList<ContactFilterOption>()
+                    val grouping = emptyList<ContactFilterOption>()
 
                     withContext(Dispatchers.Main) {
                         friendWxIds = friends
@@ -290,8 +272,8 @@ fun BaseContactSelector(
         }
         mutableStateOf(
             when (persistedMode) {
-                ContactFilterMode.AGGREGATION -> if (ConversationAggregation.isEnabled) persistedMode else ContactFilterMode.LABELS
-                ContactFilterMode.GROUPING -> if (ConversationGrouping.isEnabled) persistedMode else ContactFilterMode.LABELS
+                ContactFilterMode.AGGREGATION -> ContactFilterMode.LABELS
+                ContactFilterMode.GROUPING -> ContactFilterMode.LABELS
                 ContactFilterMode.LABELS, null -> ContactFilterMode.LABELS
             }
         )

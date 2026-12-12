@@ -41,7 +41,8 @@ class RedPacketSettings @JvmOverloads constructor(
         }
     }
 
-    fun isEnabled(): Boolean = getBoolean(KEY_ENABLE, false)
+    // 买家专属版：引擎默认开（与 WCX 侧总闸 AutoOpenRedPackets 默认开一致）。
+    fun isEnabled(): Boolean = getBoolean(KEY_ENABLE, true)
 
     fun isSilentGrabEnabled(): Boolean = isEnabled() && getInt(KEY_GRAB_MODE, DEFAULT_GRAB_MODE) == 1
 

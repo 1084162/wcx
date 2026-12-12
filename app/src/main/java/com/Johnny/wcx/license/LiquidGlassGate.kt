@@ -1,7 +1,6 @@
 package com.Johnny.wcx.license
 
 import android.content.Context
-import com.Johnny.wcx.features.items.beautify.Themes
 
 /**
  * 液态玻璃总开关：同时受三个条件控制，缺一不可——
@@ -24,8 +23,7 @@ object LiquidGlassGate {
         if (context == null) return false
         return runCatching {
             LicenseManager.isLicensed(context) &&
-                LicenseManager.isLiquidGlassEnabled(context) &&
-                Themes.isDefaultTheme()
+                LicenseManager.isLiquidGlassEnabled(context)
         }.getOrDefault(false)
     }
 

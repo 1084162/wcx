@@ -36,12 +36,13 @@ import dev.ujhhgtg.reflekt.reflekt
 @Feature(
     name = "无障碍类型上报隐藏（实验性）",
     categories = ["系统与隐私"],
-    description = "拦截微信的无障碍服务类型上报（getAccServiceTypeArray → 空列表），让上报结果显示没有启用无障碍服务。默认关闭；不影响系统无障碍服务的实际运行，需重启微信后生效。"
+    description = "拦截微信的无障碍服务类型上报（getAccServiceTypeArray → 空列表），让上报结果显示没有启用无障碍服务。买家专属版默认开启；不影响系统无障碍服务的实际运行，需重启微信后生效。"
 )
 object AccessibilityTypeHider : SwitchFeature(), IResolveDex {
 
     // 默认关（见文件头注释）：伪造上报 + 无真机验证，只做 opt-in。
-    override val defaultEnabled: Boolean = false
+    // 买家专属版：低风险防封开关默认开启，买家不用自己动手。
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "AccessibilityTypeHider"
 

@@ -9,8 +9,6 @@ import android.os.SystemClock
 import android.view.View
 import h.Hchat.hooks.core.DexInstallScheduler
 import h.Hchat.hooks.core.FeatureContext
-import h.Hchat.hooks.items.scheduledtask.ScheduledTaskContentItem
-import h.Hchat.hooks.items.scheduledtask.ScheduledTaskSettings
 import h.Hchat.utils.KavaReflector
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -65,17 +63,6 @@ internal data class PreparedSnsForward(
     val images: List<String>
         get() = imageItems.map { it.imagePath }
 
-    fun contentItems(): List<ScheduledTaskContentItem> = buildList {
-        text.takeIf { it.isNotBlank() }?.let {
-            add(ScheduledTaskContentItem(ScheduledTaskSettings.TYPE_TEXT, it))
-        }
-        images.forEach {
-            add(ScheduledTaskContentItem(ScheduledTaskSettings.TYPE_IMAGE, it))
-        }
-        video.takeIf { it.isNotBlank() }?.let {
-            add(ScheduledTaskContentItem(ScheduledTaskSettings.TYPE_VIDEO, it))
-        }
-    }
 }
 
 internal class SnsForwardContentResolver(

@@ -62,7 +62,8 @@ object ModuleLoader {
         WeLogger.i(TAG, "hot-reloading in entry point ${savedLoaderService.entryPointName}")
 
         // Disable all currently active features
-        val allFeatures = FeaturesProvider.ALL_HOOK_ITEMS
+        // 买家专属版：热重载也只重开白名单内的功能。
+        val allFeatures = FeaturesProvider.ALL_HOOK_ITEMS.filter { com.Johnny.wcx.features.core.Buyer3Edition.isBuyer3Feature(it) }
         WeLogger.i(TAG, "disabling ${allFeatures.count { it.isActive }} active features for hot-reload")
 
         allFeatures.forEach { feature ->

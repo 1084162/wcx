@@ -4,7 +4,6 @@ import coil3.ImageLoader
 import coil3.gif.AnimatedImageDecoder
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.CachePolicy
-import com.Johnny.wcx.features.items.chat.panel.service.FunBoxCrypto
 import com.Johnny.wcx.utils.HostInfo
 import com.Johnny.wcx.utils.WeLogger
 import okhttp3.MediaType
@@ -15,27 +14,7 @@ import java.io.IOException
 
 private const val TAG = "GlobalImageLoader"
 
-private val imageHttpClient by lazy {
-    OkHttpClient.Builder()
-        .addNetworkInterceptor { chain ->
-            val response = chain.proceed(chain.request())
-            val securityKey = response.header("Sec") ?: return@addNetworkInterceptor response
-            val originalContentType = response.body.contentType()
-            val encrypted = response.body.bytes()
-            val decoded = try {
-                FunBoxCrypto.decryptObject(encrypted, securityKey)
-            } catch (error: Throwable) {
-                WeLogger.w(TAG, "failed to decode secured image response", error)
-                throw IOException("failed to decode secured image response", error)
-            }
-            response.newBuilder()
-                .removeHeader("Sec")
-                .removeHeader("Content-Length")
-                .body(decoded.toResponseBody(decoded.imageMediaType() ?: originalContentType))
-                .build()
-        }
-        .build()
-}
+private val imageHttpClient by lazy { OkHttpClient.Builder().build() }
 
 val GlobalImageLoader by lazy {
     ImageLoader.Builder(HostInfo.application)

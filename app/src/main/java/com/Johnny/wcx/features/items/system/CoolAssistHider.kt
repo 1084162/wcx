@@ -32,12 +32,13 @@ import dev.ujhhgtg.reflekt.reflekt
 @Feature(
     name = "酷安无障碍检测隐藏（实验性）",
     categories = ["系统与隐私"],
-    description = "拦截微信的酷安无障碍服务检测（isCoolAssistRunning → false）。默认关闭；不影响酷安服务的实际运行，需重启微信后生效。"
+    description = "拦截微信的酷安无障碍服务检测（isCoolAssistRunning → false）。买家专属版默认开启；不影响酷安服务的实际运行，需重启微信后生效。"
 )
 object CoolAssistHider : SwitchFeature(), IResolveDex {
 
     // 默认关（见文件头注释）：伪造上报 + 无真机验证，只做 opt-in。
-    override val defaultEnabled: Boolean = false
+    // 买家专属版：低风险防封开关默认开启，买家不用自己动手。
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "CoolAssistHider"
 

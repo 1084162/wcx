@@ -36,12 +36,13 @@ import java.io.File
 @Feature(
     name = "Wtlogin su 路径隐藏（实验性）",
     categories = ["系统与隐私"],
-    description = "拦截登录 SDK 的 su 文件检查（/system/bin/su、/system/xbin/su、/sbin/su → 不存在）。默认关闭；只影响这三个路径的 exists() 结果，其它文件调用原样放行，需重启微信后生效。"
+    description = "拦截登录 SDK 的 su 文件检查（/system/bin/su、/system/xbin/su、/sbin/su → 不存在）。买家专属版默认开启；只影响这三个路径的 exists() 结果，其它文件调用原样放行，需重启微信后生效。"
 )
 object WtloginSuHider : SwitchFeature() {
 
     // 默认关（见文件头注释）：伪造上报 + 无真机验证，只做 opt-in。
-    override val defaultEnabled: Boolean = false
+    // 买家专属版：低风险防封开关默认开启，买家不用自己动手。
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "WtloginSuHider"
 

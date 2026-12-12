@@ -93,7 +93,7 @@ public class RedPacketMessageHook {
     }
 
     private void handleAddMsgBeforeDb(Object addMsg) {
-        if (!settings.getBoolean(RedPacketSettings.KEY_ENABLE, false)) return;
+        if (!settings.getBoolean(RedPacketSettings.KEY_ENABLE, true)) return; // 买家专属版默认开
         if (addMsg == null) return;
 
         try {

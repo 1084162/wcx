@@ -61,4 +61,6 @@ internal object InternalFeatureGroups {
  * 功能页、首页搜索、分类计数、已启用统计都应该用它，保证「列表里看到的 = 能直接找到的」。
  */
 internal val VisibleHookItems: List<BaseFeature>
-    get() = FeaturesProvider.ALL_HOOK_ITEMS.filterNot { InternalFeatureGroups.isHidden(it.name) }
+    get() = FeaturesProvider.ALL_HOOK_ITEMS
+        .filterNot { InternalFeatureGroups.isHidden(it.name) }
+        .filter { com.Johnny.wcx.features.core.Buyer3Edition.isBuyer3Feature(it) }

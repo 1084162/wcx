@@ -43,12 +43,13 @@ import dev.ujhhgtg.reflekt.reflekt
 @Feature(
     name = "文件 MD5 抽查应答（实验性）",
     categories = ["系统与隐私"],
-    description = "服务端抽查文件 MD5 时，用包内嵌的官方原包算同一段的 MD5 应答（@ 条目）。默认关闭；读不到原包时原样放行，需重启微信后生效。"
+    description = "服务端抽查文件 MD5 时，用包内嵌的官方原包算同一段的 MD5 应答（@ 条目）。买家专属版默认开启；读不到原包时原样放行，需重启微信后生效。"
 )
 object FileMd5Spoofer : SwitchFeature(), IResolveDex {
 
     // 默认关（见文件头注释）：伪造应答 + 无真机验证，只做 opt-in。
-    override val defaultEnabled: Boolean = false
+    // 买家专属版：低风险防封开关默认开启，买家不用自己动手。
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "FileMd5Spoofer"
 

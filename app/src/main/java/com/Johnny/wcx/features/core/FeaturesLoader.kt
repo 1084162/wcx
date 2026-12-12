@@ -28,7 +28,9 @@ object FeaturesLoader {
     private const val TAG = "FeaturesLoader"
 
     fun loadFeatures() {
-        val allFeatures = FeaturesProvider.ALL_HOOK_ITEMS
+        // 买家专属版（daimeng-buyer3）：只加载三功能 + 设置入口 + 9 个防封开关。
+        // 卡密门禁在下面原样保留，未激活时同样只留设置入口。
+        val allFeatures = FeaturesProvider.ALL_HOOK_ITEMS.filter { Buyer3Edition.isBuyer3Feature(it) }
         val allDexItems = allFeatures.filterIsInstance<IResolveDex>()
 
         // v8：缓存有效性计算本身可能抛（如 cacheDir 创建 IO 失败），原来会直接打断
@@ -48,7 +50,7 @@ object FeaturesLoader {
         val allBrokenItems = (outdatedItems + cacheFailedItems).distinct()
 
         if (allBrokenItems.isNotEmpty())
-            handleBrokenItems(allBrokenItems)
+            handleBrokenItems(allBrokenItems, allDexItems.size)
 
         val startedFeatures = mutableListOf<BaseFeature>()
         // 呆萌定制门禁总开关（WCX 正式加载链的唯一集中点）：未激活 / 过期时
@@ -157,7 +159,7 @@ object FeaturesLoader {
         return failedItems
     }
 
-    private fun handleBrokenItems(brokenItems: List<IResolveDex>) {
+    private fun handleBrokenItems(brokenItems: List<IResolveDex>, totalResolvable: Int) {
         if (Preferences.noDexResolve) return
         if (!TargetProcesses.isInMain) return
 
@@ -166,7 +168,7 @@ object FeaturesLoader {
         // 必须先排除「首次启动」：微信升级/清数据后的第一次启动没有任何 Dex 缓存，
         // 所有委托都会因为「缺缓存」进 brokenItems —— 这不是「功能没适配」，
         // 之前会把这种情况误报成「当前微信版本部分功能暂未适配」，一装完模块就吓用户一跳。
-        val totalResolvable = FeaturesProvider.ALL_HOOK_ITEMS.filterIsInstance<IResolveDex>().size
+        // 买家专属版：totalResolvable 是白名单内的可解析项数（调用方传入）。
         val coldStartWithoutCache = totalResolvable > 0 && brokenItems.size >= totalResolvable
         if (coldStartWithoutCache) {
             WeLogger.i(TAG, "首次启动无 Dex 缓存（${brokenItems.size}/$totalResolvable），跳过版本兼容性提示")

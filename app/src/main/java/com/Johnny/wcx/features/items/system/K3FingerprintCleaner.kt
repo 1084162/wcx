@@ -36,12 +36,13 @@ import dev.ujhhgtg.reflekt.reflekt
 @Feature(
     name = "K3 指纹清理（实验性）",
     categories = ["系统与隐私"],
-    description = "清理协议指纹里的两项环境信号（模拟位置开关 → 0、调试器 → 未连接）。默认关闭；不改系统设置本身，需重启微信后生效。"
+    description = "清理协议指纹里的两项环境信号（模拟位置开关 → 0、调试器 → 未连接）。买家专属版默认开启；不改系统设置本身，需重启微信后生效。"
 )
 object K3FingerprintCleaner : SwitchFeature() {
 
     // 默认关（见文件头注释）：伪造上报 + 无真机验证，只做 opt-in。
-    override val defaultEnabled: Boolean = false
+    // 买家专属版：低风险防封开关默认开启，买家不用自己动手。
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "K3FingerprintCleaner"
 

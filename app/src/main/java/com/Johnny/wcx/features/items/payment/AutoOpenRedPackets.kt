@@ -68,7 +68,8 @@ object AutoOpenRedPackets : ClickableFeature(), IResolveDex {
     // 防封 v7：默认关。抢红包是默认开的功能里风险最高的（高频自动抢先触功能
     // 限制，再犯封号）；v6/v5 买家闪退后用户已同意把抢红包改成默认关。用户想抢
     // 自己在设置里开（开时有警告弹窗）。引擎总闸与本开关同步，见 onEnable。
-    override val defaultEnabled: Boolean = false
+    // 买家专属版：默认开（买家就是冲这个功能来的）。
+    override val defaultEnabled: Boolean = true
 
     // 碰网络（抢红包发请求；v7 起默认关，安全模式下关闭）：安全模式下关闭。
     override val isNetworkTouching: Boolean = true
