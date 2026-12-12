@@ -475,14 +475,6 @@ fun HomePager(
                     onClick = onOpenModuleHealth,
                     modifier = Modifier.weight(1f),
                 )
-                QuickTile(
-                    icon = MaterialSymbols.Outlined.Sports_esports,
-                    title = "脚本插件",
-                    subtitle = "本地插件 · 在线市场",
-                    tint = Color(0xFF00C2A8),
-                    onClick = onOpenScript,
-                    modifier = Modifier.weight(1f),
-                )
                 if (singlePageMode) {
                     QuickTile(
                         icon = MaterialSymbols.Outlined.Code,

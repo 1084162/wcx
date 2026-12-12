@@ -404,8 +404,8 @@ fun BaseContactSelector(
         if (!isFiltersLoaded) emptyList()
         else ContactFilterMode.entries.filter { mode ->
             mode == ContactFilterMode.LABELS || when (mode) {
-                ContactFilterMode.AGGREGATION -> ConversationAggregation.isEnabled
-                ContactFilterMode.GROUPING -> ConversationGrouping.isEnabled
+                ContactFilterMode.AGGREGATION -> false
+                ContactFilterMode.GROUPING -> false
                 ContactFilterMode.LABELS -> true
             }
         }
