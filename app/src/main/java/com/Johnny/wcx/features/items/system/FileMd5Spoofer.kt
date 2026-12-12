@@ -9,7 +9,7 @@ import com.Johnny.wcx.utils.WeLogger
 import dev.ujhhgtg.reflekt.reflekt
 
 /**
- * 文件 MD5 抽查应答（实验性，默认关闭，需在设置里手动开启）。
+ * 文件 MD5 抽查应答（实验性，默认开启）。
  *
  * 已证实的检测点（微信 8.0.79 原包静态分析，2026-12-10）：
  * - 服务端主动下发的 ClientCheckConsistency（sysmsg，`Ll41/t.a7` 分发）：
@@ -25,7 +25,9 @@ import dev.ujhhgtg.reflekt.reflekt
  *   本功能时的既有行为，不更差）。带返回类型守卫与 try/catch，allowFailure
  *   与“未挂载”诚实上报保留。MD5 hex 用小写，与微信 v8.k 的 `%02x` 格式一致。
  *
- * 为什么默认关：
+ * 为什么现在默认开（2026-12-12 用户定，voice-2）：买家用 voice-1 时
+ * 防封开关全关裸用，几次后被警告→验证→封号；用户定改为装好即开。
+ * 下面是当初默认关的理由，风险仍然成立，尤其签名哈希登录未真机验证：
  * 1. 这是伪造应答给服务端的数据（用原包的 MD5 冒充当前包）。服务端若拿
  *    其它信号交叉验证，反而可能更可疑；需要用户自己选。
  * 2. v6 的教训：一个默认开的新 Hook 让买家打开微信直接闪退。任何新 Hook
@@ -43,12 +45,12 @@ import dev.ujhhgtg.reflekt.reflekt
 @Feature(
     name = "文件 MD5 抽查应答（实验性）",
     categories = ["系统与隐私"],
-    description = "服务端抽查文件 MD5 时，用包内嵌的官方原包算同一段的 MD5 应答（@ 条目）。默认关闭；读不到原包时原样放行，需重启微信后生效。"
+    description = "服务端抽查文件 MD5 时，用包内嵌的官方原包算同一段的 MD5 应答（@ 条目）。默认开启；读不到原包时原样放行，需重启微信后生效。"
 )
 object FileMd5Spoofer : SwitchFeature(), IResolveDex {
 
-    // 默认关（见文件头注释）：伪造应答 + 无真机验证，只做 opt-in。
-    override val defaultEnabled: Boolean = false
+    // 默认开（2026-12-12 用户定，voice-2）：买家开关全关裸用被封，改为装好即开。
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "FileMd5Spoofer"
 

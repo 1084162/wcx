@@ -8,7 +8,7 @@ import com.Johnny.wcx.utils.WeLogger
 import dev.ujhhgtg.reflekt.reflekt
 
 /**
- * 酷安无障碍检测隐藏（实验性，默认关闭，需在设置里手动开启）。
+ * 酷安无障碍检测隐藏（实验性，默认开启）。
  *
  * 已证实的检测点（微信 8.0.79 原包静态分析，2026-12-10）：
  * - `Lcom/tencent/mm/accessibility/uitl/AccUtil;->isCoolAssistRunning()Z`
@@ -21,7 +21,7 @@ import dev.ujhhgtg.reflekt.reflekt
  *   酷安服务的实际运行。带返回类型守卫与 try/catch，allowFailure 与
  *   “未挂载”诚实上报保留。
  *
- * 为什么默认关：与 AccessibilityTypeHider 同理——伪造上报 + 无真机验证，
+ * 当初默认关的理由（2026-12-12 改默认开，见 AccessibilityTypeHider）：伪造上报 + 无真机验证，
  * 只做 opt-in。另注意：本功能只覆盖 isCoolAssistRunning 这一处；微信其它
  * 位置若直接读 enabled_accessibility_services 做判断，不受本功能影响
  * （那是 D18 的 getAccServiceTypeArray 覆盖的上报口径）。
@@ -32,12 +32,12 @@ import dev.ujhhgtg.reflekt.reflekt
 @Feature(
     name = "酷安无障碍检测隐藏（实验性）",
     categories = ["系统与隐私"],
-    description = "拦截微信的酷安无障碍服务检测（isCoolAssistRunning → false）。默认关闭；不影响酷安服务的实际运行，需重启微信后生效。"
+    description = "拦截微信的酷安无障碍服务检测（isCoolAssistRunning → false）。默认开启；不影响酷安服务的实际运行，需重启微信后生效。"
 )
 object CoolAssistHider : SwitchFeature(), IResolveDex {
 
-    // 默认关（见文件头注释）：伪造上报 + 无真机验证，只做 opt-in。
-    override val defaultEnabled: Boolean = false
+    // 默认开（2026-12-12 用户定，voice-2）：买家开关全关裸用被封，改为装好即开。
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "CoolAssistHider"
 

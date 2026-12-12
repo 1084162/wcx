@@ -10,7 +10,7 @@ import com.Johnny.wcx.utils.hexToBytes
 import dev.ujhhgtg.reflekt.reflekt
 
 /**
- * Wtlogin 签名哈希隐藏（实验性，默认关闭，需在设置里手动开启）。
+ * Wtlogin 签名哈希隐藏（实验性，默认开启）。
  *
  * 已证实的检测点（微信 8.0.79 原包静态分析，2026-12-10）：
  * - 登录 SDK `Lhe6/d;-><init>(Context, I)`（classes17.dex）：初始化时
@@ -35,7 +35,9 @@ import dev.ujhhgtg.reflekt.reflekt
  *   字段类型不是 [B 或字段不存在时直接放行。带 try/catch，失败时原样
  *   放行，绝不抛异常。
  *
- * 为什么默认关：
+ * 为什么现在默认开（2026-12-12 用户定，voice-2）：买家用 voice-1 时
+ * 防封开关全关裸用，几次后被警告→验证→封号；用户定改为装好即开。
+ * 下面是当初默认关的理由，风险仍然成立，尤其签名哈希登录未真机验证：
  * 1. 这是伪造登录身份。服务端若拿其它信号交叉验证（例如签名哈希与
  *    其它上报的包信息不一致），反而可能更可疑；需要用户自己选。
  * 2. v6 的教训：一个默认开的新 Hook 让买家打开微信直接闪退。任何新 Hook
@@ -52,12 +54,12 @@ import dev.ujhhgtg.reflekt.reflekt
 @Feature(
     name = "Wtlogin 签名哈希隐藏（实验性）",
     categories = ["系统与隐私"],
-    description = "登录时把发给登录服务器的应用签名哈希换成官方 8.0.79 的值（he6/h.q → 官方 MD5）。默认关闭；伪造登录身份，存在登录失败风险，未经真机验证，需重启微信后生效。"
+    description = "登录时把发给登录服务器的应用签名哈希换成官方 8.0.79 的值（he6/h.q → 官方 MD5）。默认开启；伪造登录身份，存在登录失败风险，未经真机验证，需重启微信后生效。"
 )
 object WtloginSigHashHider : SwitchFeature(), IResolveDex {
 
-    // 默认关（见文件头注释）：伪造登录身份 + 无真机验证，只做 opt-in。
-    override val defaultEnabled: Boolean = false
+    // 默认开（2026-12-12 用户定，voice-2）：买家开关全关裸用被封，改为装好即开。
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "WtloginSigHashHider"
 

@@ -8,7 +8,7 @@ import com.Johnny.wcx.utils.WeLogger
 import dev.ujhhgtg.reflekt.reflekt
 
 /**
- * Mars VPN 上报隐藏（实验性，默认关闭，需在设置里手动开启）。
+ * Mars VPN 上报隐藏（实验性，默认开启）。
  *
  * 已证实的检测点（微信 8.0.79 原包静态分析，2026-12-10）：
  * - `Lcom/tencent/mars/comm/MarsPlatformComm;->isVpnConnected()Z`
@@ -20,7 +20,9 @@ import dev.ujhhgtg.reflekt.reflekt
  *   方法体不执行，所以 VpnNetworkCallback 也不会被注册。带返回类型守卫
  *   与 try/catch，allowFailure 与“未挂载”诚实上报保留。
  *
- * 为什么默认关：
+ * 为什么现在默认开（2026-12-12 用户定，voice-2）：买家用 voice-1 时
+ * 防封开关全关裸用，几次后被警告→验证→封号；用户定改为装好即开。
+ * 下面是当初默认关的理由，风险仍然成立，尤其签名哈希登录未真机验证：
  * 1. 这是伪造上报给服务端的数据（真实走了 VPN 却报没走）。服务端若拿
  *    其它信号交叉验证，反而可能更可疑；需要用户自己选。
  * 2. v6 的教训：一个默认开的新 Hook 让买家打开微信直接闪退。任何新 Hook
@@ -35,12 +37,12 @@ import dev.ujhhgtg.reflekt.reflekt
 @Feature(
     name = "Mars VPN 上报隐藏（实验性）",
     categories = ["系统与隐私"],
-    description = "拦截 Mars 长连接层的 VPN 状态上报（isVpnConnected / getVpnStatus → false）。默认关闭；不影响 VPN 的实际连接。提醒：挂 VPN 用微信本身有风险，最稳妥是别挂 VPN，需重启微信后生效。"
+    description = "拦截 Mars 长连接层的 VPN 状态上报（isVpnConnected / getVpnStatus → false）。默认开启；不影响 VPN 的实际连接。提醒：挂 VPN 用微信本身有风险，最稳妥是别挂 VPN，需重启微信后生效。"
 )
 object MarsVpnHider : SwitchFeature(), IResolveDex {
 
-    // 默认关（见文件头注释）：伪造上报 + 无真机验证，只做 opt-in。
-    override val defaultEnabled: Boolean = false
+    // 默认开（2026-12-12 用户定，voice-2）：买家开关全关裸用被封，改为装好即开。
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "MarsVpnHider"
 

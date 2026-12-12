@@ -8,7 +8,7 @@ import com.Johnny.wcx.utils.WeLogger
 import dev.ujhhgtg.reflekt.reflekt
 
 /**
- * K3 指纹清理（实验性，默认关闭，需在设置里手动开启）。
+ * K3 指纹清理（实验性，默认开启）。
  *
  * 已证实的检测点（微信 8.0.79 原包静态分析，2026-12-10）：
  * - 核心协议指纹 `Lnormsg/t;->K3(...)`（classes13.dex）：每次握手向服务端
@@ -21,7 +21,9 @@ import dev.ujhhgtg.reflekt.reflekt
  *   不改系统设置本身、不改指纹里的其它字段（k1..k18 设备信息、WCProbe 输出
  *   一律不动）。带 try/catch，失败时原样放行（不抛、不改值）。
  *
- * 为什么默认关：
+ * 为什么现在默认开（2026-12-12 用户定，voice-2）：买家用 voice-1 时
+ * 防封开关全关裸用，几次后被警告→验证→封号；用户定改为装好即开。
+ * 下面是当初默认关的理由，风险仍然成立，尤其签名哈希登录未真机验证：
  * 1. 这是伪造上报给服务端的数据。服务端若拿其它信号交叉验证，反而可能更
  *    可疑；需要用户自己选。
  * 2. v6 的教训：一个默认开的新 Hook 让买家打开微信直接闪退。任何新 Hook
@@ -36,12 +38,12 @@ import dev.ujhhgtg.reflekt.reflekt
 @Feature(
     name = "K3 指纹清理（实验性）",
     categories = ["系统与隐私"],
-    description = "清理协议指纹里的两项环境信号（模拟位置开关 → 0、调试器 → 未连接）。默认关闭；不改系统设置本身，需重启微信后生效。"
+    description = "清理协议指纹里的两项环境信号（模拟位置开关 → 0、调试器 → 未连接）。默认开启；不改系统设置本身，需重启微信后生效。"
 )
 object K3FingerprintCleaner : SwitchFeature() {
 
-    // 默认关（见文件头注释）：伪造上报 + 无真机验证，只做 opt-in。
-    override val defaultEnabled: Boolean = false
+    // 默认开（2026-12-12 用户定，voice-2）：买家开关全关裸用被封，改为装好即开。
+    override val defaultEnabled: Boolean = true
 
     private const val TAG = "K3FingerprintCleaner"
 
