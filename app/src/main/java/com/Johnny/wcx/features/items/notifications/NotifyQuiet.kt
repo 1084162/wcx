@@ -48,7 +48,7 @@ import java.util.Calendar
     description = "指定时段或始终不弹新消息通知，可设置例外会话"
 )
 object NotifyQuiet : ClickableFeature(), IResolveDex {
-    override val defaultEnabled: Boolean = true
+    override val defaultEnabled: Boolean = false
 
     private const val TAG = "NotifyQuiet"
 
@@ -72,7 +72,7 @@ object NotifyQuiet : ClickableFeature(), IResolveDex {
 
     private fun alwaysOn(): Boolean = runCatching { WePrefs.getBoolOrDef(KEY_ALWAYS, false) }.getOrDefault(false)
 
-    private fun timeframeOn(): Boolean = runCatching { WePrefs.getBoolOrDef(KEY_TIMEFRAME, true) }.getOrDefault(true)
+    private fun timeframeOn(): Boolean = runCatching { WePrefs.getBoolOrDef(KEY_TIMEFRAME, false) }.getOrDefault(false)
 
     private fun startHour(): Int = runCatching { WePrefs.getIntOrDef(KEY_START, 23) }.getOrDefault(23)
 

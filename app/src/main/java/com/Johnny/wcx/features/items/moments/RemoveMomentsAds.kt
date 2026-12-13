@@ -21,13 +21,14 @@ import java.util.WeakHashMap
 
 @Feature(name = "拦截朋友圈广告", categories = ["朋友圈"], description = "拦截朋友圈广告")
 object RemoveMomentsAds : SwitchFeature(), WeDatabaseListenerApi.IInsertListener {
-    override val defaultEnabled: Boolean = true
+    override val defaultEnabled: Boolean = false
 
     private const val TAG = "RemoveMomentsAds"
     private const val TBL_SNS_INFO = "SnsInfo"
 
     // 已挂载的根视图集合，避免重复挂载
     private val attachedRoots: MutableSet<ViewGroup> = Collections.newSetFromMap(WeakHashMap())
+    private val hiddenOriginalHeights = WeakHashMap<View, Int>()
 
     override fun onEnable() {
         WeLogger.i(TAG, "========== 拦截朋友圈广告: 已开启 ==========")
@@ -158,7 +159,11 @@ object RemoveMomentsAds : SwitchFeature(), WeDatabaseListenerApi.IInsertListener
                 try {
                     val snsInfo = locateSnsInfo(itemView)
                     if (snsInfo != null && WeMomentsApi.isAd(snsInfo)) {
-                        // 隐藏广告 View
+                        // 隐藏广告 View，并记住原始高度供回收恢复
+                        if (!hiddenOriginalHeights.containsKey(itemView)) {
+                            hiddenOriginalHeights[itemView] =
+                                itemView.layoutParams?.height ?: ViewGroup.LayoutParams.WRAP_CONTENT
+                        }
                         itemView.visibility = View.GONE
                         val lp = itemView.layoutParams
                         if (lp != null) {
@@ -167,6 +172,17 @@ object RemoveMomentsAds : SwitchFeature(), WeDatabaseListenerApi.IInsertListener
                         }
                         blockedCount++
                         WeLogger.d(TAG, "View层兜底: 隐藏广告 View, index=$i, snsId=${getSnsId(snsInfo)}")
+                    } else if (hiddenOriginalHeights.containsKey(itemView)) {
+                        // View 被回收成非广告项：恢复可见与原始高度，避免空白行
+                        itemView.visibility = View.VISIBLE
+                        val lp = itemView.layoutParams
+                        if (lp != null) {
+                            lp.height = hiddenOriginalHeights.remove(itemView)
+                                ?: ViewGroup.LayoutParams.WRAP_CONTENT
+                            itemView.layoutParams = lp
+                        } else {
+                            hiddenOriginalHeights.remove(itemView)
+                        }
                     }
                 } catch (e: Throwable) {
                     WeLogger.d(TAG, "View层: 检查 item[$i] 异常，跳过: ${e.message}")
