@@ -288,16 +288,8 @@ object VoicePanel : SwitchFeature() { // entry implementation in ChatFooterHooks
                         ?: AudioUtils.getDurationMs(resolvedPath).coerceAtLeast(0L)
                 }
 
-                // 应用伪装语音时长配置
-                val finalDurationMs = if (FakeVoiceDuration.isEnabled) {
-                    val fakeMs = FakeVoiceDuration.getFakeDurationMs()
-                    val fakeDuration = if (fakeMs <= 0) 1000L else fakeMs
-                    WeLogger.d(TAG, "语音面板发送: 原始时长=${durationMs}ms, 伪装时长=${fakeDuration}ms, 开关=开启")
-                    fakeDuration
-                } else {
-                    WeLogger.d(TAG, "语音面板发送: 原始时长=${durationMs}ms, 开关=关闭, 使用真实时长")
-                    durationMs
-                }
+                // 全功能版不含伪装语音时长，一律使用真实时长。
+                val finalDurationMs = durationMs
                 val silkSource = source.extension.equals("silk", true) || source.extension.equals("amr", true)
                 val silkPath = if (silkSource) source else PanelPaths.panelCacheDir / "send-${UUID.randomUUID()}.silk"
                 try {
