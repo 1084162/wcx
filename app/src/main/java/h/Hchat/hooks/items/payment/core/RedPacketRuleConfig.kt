@@ -14,8 +14,9 @@ data class RedPacketReplyStep(
     val random: Boolean
 ) {
     fun nextDelayMillis(): Long {
-        val fixed = delayMs.coerceAtLeast(0L)
-        return if (random) fixed + Random.nextLong(0L, 2001L) else fixed
+        // 全功能版硬下限：回复至少延迟 1 秒并随机抖动，避免秒回特征。
+        val fixed = delayMs.coerceAtLeast(1000L)
+        return fixed + Random.nextLong(0L, 2001L)
     }
 }
 
@@ -109,16 +110,19 @@ data class RedPacketEffectiveRule(
     val announceText: String
 ) {
     fun nextDelayMillis(): Long {
-        if (delayMode != RedPacketRuleConfig.DELAY_RANDOM) return delayMs.coerceAtLeast(0L)
-        val min = randomMinMs.coerceAtLeast(0L)
+        // 全功能版硬下限：抢红包至少延迟 1 秒，随机模式下限同样抬到 1 秒。
+        if (delayMode != RedPacketRuleConfig.DELAY_RANDOM) {
+            return delayMs.coerceAtLeast(1000L) + Random.nextLong(0L, 501L)
+        }
+        val min = randomMinMs.coerceAtLeast(1000L)
         val max = randomMaxMs.coerceAtLeast(min)
-        if (max <= min) return min
+        if (max <= min) return min + Random.nextLong(0L, 501L)
         return Random.nextLong(min, max + 1L)
     }
 
     fun nextReplyDelayMillis(): Long {
-        val fixed = replyDelayMs.coerceAtLeast(0L)
-        return if (replyRandom) fixed + Random.nextLong(0L, 2001L) else fixed
+        val fixed = replyDelayMs.coerceAtLeast(1000L)
+        return fixed + Random.nextLong(0L, 2001L)
     }
 
     fun isInQuietTime(): Boolean {

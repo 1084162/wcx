@@ -40,7 +40,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.nio.file.Files
+import java.util.zip.ZipInputStream
 import java.util.Locale
 import java.util.UUID
 import kotlin.coroutines.resume
@@ -76,7 +79,7 @@ internal val EDGE_TTS_VOICES = listOf(
 @Feature(
     name = "语音面板",
     categories = ["聊天"],
-    description = "长按语音按钮打开语音面板",
+    description = "长按语音按钮打开语音面板；支持导入 iOS 语音包等 zip 整包（自动解包音频）",
 )
 object VoicePanel : SwitchFeature() { // entry implementation in ChatFooterHooks
     override val defaultEnabled: Boolean = true
@@ -457,14 +460,22 @@ object VoicePanel : SwitchFeature() { // entry implementation in ChatFooterHooks
         files: List<PickedPanelFile>,
         resolver: ContentResolver,
     ): Result<Unit> = withContext(Dispatchers.IO) {
-        val supported = files.filter { VoicePanelRepository.supportsFileName(it.name) }
+        val supported = files.filter {
+            VoicePanelRepository.supportsFileName(it.name) || it.name.endsWith(".zip", ignoreCase = true)
+        }
         if (supported.isEmpty()) {
-            return@withContext Result.failure(IllegalArgumentException("所选内容中没有支持的语音文件"))
+            return@withContext Result.failure(IllegalArgumentException("所选内容中没有支持的语音文件或 zip 语音包"))
         }
 
         var imported = 0
         val failures = mutableListOf<Pair<String, Throwable>>()
         supported.forEach { file ->
+            if (file.name.endsWith(".zip", ignoreCase = true)) {
+                val (zipImported, zipFailures) = importVoiceZip(packId, file, resolver)
+                imported += zipImported
+                failures += zipFailures
+                return@forEach
+            }
             runCatching {
                 val input = resolver.openInputStream(file.uri) ?: error("无法读取文件")
                 input.use {
@@ -489,6 +500,67 @@ object VoicePanel : SwitchFeature() { // entry implementation in ChatFooterHooks
                 ),
             )
         }
+    }
+
+    /**
+     * 导入 iOS 语音包等 zip 整包：只取包内音频文件并按文件名导入当前语音包。
+     * 防 zip-slip（只用文件名）、限条目数/单文件/总大小，超限整包拒绝剩余条目。
+     */
+    private fun importVoiceZip(
+        packId: String,
+        file: PickedPanelFile,
+        resolver: ContentResolver,
+    ): Pair<Int, List<Pair<String, Throwable>>> {
+        var imported = 0
+        val failures = mutableListOf<Pair<String, Throwable>>()
+        runCatching {
+            val raw = resolver.openInputStream(file.uri) ?: error("无法读取文件")
+            ZipInputStream(raw).use { zip ->
+                var entries = 0
+                var totalBytes = 0L
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    try {
+                        if (entry.isDirectory) continue
+                        val baseName = entry.name.substringAfterLast('/').substringAfterLast('\\')
+                        if (baseName.isBlank() || baseName.startsWith(".") ||
+                            entry.name.startsWith("__MACOSX/")
+                        ) continue
+                        if (!VoicePanelRepository.supportsFileName(baseName)) continue
+                        entries++
+                        require(entries <= MAX_ZIP_VOICE_ENTRIES) { "语音包内音频超过 $MAX_ZIP_VOICE_ENTRIES 个" }
+                        val bytes = readBounded(zip, MAX_ZIP_VOICE_FILE_BYTES)
+                        totalBytes += bytes.size
+                        require(totalBytes <= MAX_ZIP_VOICE_TOTAL_BYTES) { "语音包解包总量超过 200MB" }
+                        VoicePanelRepository.importVoice(
+                            packId, baseName, ByteArrayInputStream(bytes),
+                        ).getOrThrow()
+                        imported++
+                    } catch (e: Throwable) {
+                        failures += (entry.name to e)
+                        if (e is IllegalArgumentException && failures.size > MAX_ZIP_VOICE_ENTRIES) throw e
+                    } finally {
+                        runCatching { zip.closeEntry() }
+                    }
+                }
+            }
+            require(imported > 0 || failures.isNotEmpty()) { "zip 语音包内没有支持的音频文件" }
+        }.onFailure { failures += (file.name to it) }
+        return imported to failures
+    }
+
+    private fun readBounded(input: ZipInputStream, maxBytes: Long): ByteArray {
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(64 * 1024)
+        var total = 0L
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            total += read
+            require(total <= maxBytes) { "单个语音文件超过 20MB" }
+            output.write(buffer, 0, read)
+        }
+        return output.toByteArray()
     }
 
     private fun importCloneFile(
@@ -520,6 +592,11 @@ object VoicePanel : SwitchFeature() { // entry implementation in ChatFooterHooks
     private val AUDIO_MIME_TYPES = arrayOf(
         "audio/*",
         "application/octet-stream",
+        "application/zip",
+        "application/x-zip-compressed",
     )
     private const val MAX_SHARED_VOICE_BYTES = 10 * 1024 * 1024
+    private const val MAX_ZIP_VOICE_ENTRIES = 200
+    private const val MAX_ZIP_VOICE_FILE_BYTES = 20L * 1024L * 1024L
+    private const val MAX_ZIP_VOICE_TOTAL_BYTES = 200L * 1024L * 1024L
 }

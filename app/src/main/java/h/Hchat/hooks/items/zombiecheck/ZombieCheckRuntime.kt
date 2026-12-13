@@ -107,12 +107,12 @@ class ZombieCheckRuntime(
                 val targets = (if (configured.isEmpty()) friendIds else configured.intersect(friendIds)) - excluded
                 if (targets.isEmpty()) return ZombieCheckActionResult(false, "没有可检测的好友")
                 results.clear()
-                targets.forEach { queue.addLast(QueueItem(it, 0)) }
+                targets.take(200).forEach { queue.addLast(QueueItem(it, 0)) }
                 totalCount = queue.size
             } else {
                 val retained = queue.filter { it.wxid in friendIds && it.wxid !in excluded }
                 queue.clear()
-                retained.forEach(queue::addLast)
+                retained.take(200).forEach(queue::addLast)
                 totalCount = queue.size + results.size
                 if (queue.isEmpty()) return ZombieCheckActionResult(false, "没有可继续的好友")
             }
@@ -184,6 +184,7 @@ class ZombieCheckRuntime(
     ): ZombieCheckActionResult {
         if (!ready || hooker == null) return ZombieCheckActionResult(false, "删除好友接口尚未就绪")
         val ids = targetIds.map { it.trim() }.distinct()
+        if (ids.size > 50) return ZombieCheckActionResult(false, "单次批量删除最多 50 位，请分批操作")
         if (ids.isEmpty()) return ZombieCheckActionResult(false, "请选择要删除的好友")
         if (ids.any { !isUsableFriendId(it) }) {
             return ZombieCheckActionResult(false, "选择中包含无效联系人，请重新选择")
@@ -221,7 +222,7 @@ class ZombieCheckRuntime(
         }
         val submitted = runCatching {
             actionWorker.execute {
-                runBatchDelete(targets, clearRecord, delaySeconds.coerceIn(0, 300), generation)
+                runBatchDelete(targets, clearRecord, delaySeconds.coerceIn(3, 300), generation)
             }
         }.isSuccess
         if (!submitted) {

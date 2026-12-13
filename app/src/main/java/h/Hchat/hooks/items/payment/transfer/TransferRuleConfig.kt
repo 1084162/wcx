@@ -87,10 +87,13 @@ data class TransferEffectiveRule(
     val announceText: String
 ) {
     fun nextDelayMillis(): Long {
-        if (delayMode != TransferRuleConfig.DELAY_RANDOM) return delayMs.coerceAtLeast(0L)
-        val min = randomMinMs.coerceAtLeast(0L)
+        // 全功能版硬下限：自动收款至少延迟 1 秒并随机抖动。
+        if (delayMode != TransferRuleConfig.DELAY_RANDOM) {
+            return delayMs.coerceAtLeast(1000L) + Random.nextLong(0L, 501L)
+        }
+        val min = randomMinMs.coerceAtLeast(1000L)
         val max = randomMaxMs.coerceAtLeast(min)
-        return if (max <= min) min else Random.nextLong(min, max + 1L)
+        return if (max <= min) min + Random.nextLong(0L, 501L) else Random.nextLong(min, max + 1L)
     }
 
     fun isInQuietTime(): Boolean {

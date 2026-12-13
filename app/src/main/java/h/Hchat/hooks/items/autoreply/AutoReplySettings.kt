@@ -398,7 +398,7 @@ class AutoReplySettings(context: Context?) {
                                 startTime = obj.optString("startTime", ""),
                                 endTime = obj.optString("endTime", ""),
                                 maxReplyCount = obj.optInt("maxReplyCount", 0).coerceAtLeast(0),
-                                cooldownSeconds = obj.optLong("cooldownSeconds", 0L).coerceAtLeast(0L),
+                                cooldownSeconds = obj.optLong("cooldownSeconds", 10L).coerceAtLeast(10L),
                                 replyAsQuote = obj.optBoolean("replyAsQuote", false),
                                 steps = parseSteps(obj.optString("steps", ""))
                             )
@@ -429,7 +429,7 @@ class AutoReplySettings(context: Context?) {
                     put("startTime", rule.startTime)
                     put("endTime", rule.endTime)
                     put("maxReplyCount", rule.maxReplyCount)
-                    put("cooldownSeconds", rule.cooldownSeconds.coerceAtLeast(0L))
+                    put("cooldownSeconds", rule.cooldownSeconds.coerceAtLeast(10L))
                     put("replyAsQuote", rule.replyAsQuote)
                     put("steps", encodeSteps(rule.steps))
                 })
@@ -453,8 +453,8 @@ class AutoReplySettings(context: Context?) {
                                 id = obj.optString("id").ifBlank { System.currentTimeMillis().toString() + "_$i" },
                                 mode = mode,
                                 content = content,
-                                delayMs = obj.optLong("delayMs", 0L).coerceIn(0L, 600000L),
-                                randomDelay = obj.optBoolean("randomDelay", false)
+                                delayMs = obj.optLong("delayMs", 1000L).coerceIn(1000L, 600000L),
+                                randomDelay = obj.optBoolean("randomDelay", true)
                             )
                         )
                     }
@@ -470,7 +470,7 @@ class AutoReplySettings(context: Context?) {
                     put("id", step.id)
                     put("mode", step.mode)
                     put("content", step.content)
-                    put("delayMs", step.delayMs.coerceIn(0L, 600000L))
+                    put("delayMs", step.delayMs.coerceIn(1000L, 600000L))
                     put("randomDelay", step.randomDelay)
                 })
             }

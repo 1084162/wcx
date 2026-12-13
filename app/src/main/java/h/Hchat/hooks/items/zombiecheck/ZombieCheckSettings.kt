@@ -9,7 +9,7 @@ class ZombieCheckSettings(context: Context) {
     private val prefs = HchatStorage.preferences(context, PREFS_NAME)
 
     fun enabled(): Boolean = prefs.getBoolean(KEY_ENABLE, DEFAULT_ENABLE)
-    fun minDelaySeconds(): Int = prefs.getInt(KEY_MIN_DELAY_SECONDS, DEFAULT_MIN_DELAY_SECONDS).coerceIn(0, 60)
+    fun minDelaySeconds(): Int = prefs.getInt(KEY_MIN_DELAY_SECONDS, DEFAULT_MIN_DELAY_SECONDS).coerceIn(2, 60)
     fun maxDelaySeconds(): Int = prefs.getInt(KEY_MAX_DELAY_SECONDS, DEFAULT_MAX_DELAY_SECONDS)
         .coerceIn(minDelaySeconds(), 120)
     fun timeoutSeconds(): Int = prefs.getInt(KEY_TIMEOUT_SECONDS, DEFAULT_TIMEOUT_SECONDS).coerceIn(5, 60)
@@ -20,7 +20,7 @@ class ZombieCheckSettings(context: Context) {
     fun autoDelete(): Boolean = prefs.getBoolean(KEY_AUTO_DELETE, DEFAULT_AUTO_DELETE)
     fun clearRecord(): Boolean = prefs.getBoolean(KEY_CLEAR_RECORD, DEFAULT_CLEAR_RECORD)
     fun deleteDelaySeconds(): Int = prefs.getInt(KEY_DELETE_DELAY_SECONDS, DEFAULT_DELETE_DELAY_SECONDS)
-        .coerceIn(0, 300)
+        .coerceIn(3, 300)
     fun keepAwake(): Boolean = prefs.getBoolean(KEY_KEEP_AWAKE, DEFAULT_KEEP_AWAKE)
 
     fun targetIds(): Set<String> = readStringSet(KEY_TARGET_IDS)

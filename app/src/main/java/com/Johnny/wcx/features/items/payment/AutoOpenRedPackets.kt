@@ -63,7 +63,7 @@ import kotlin.concurrent.thread
 import kotlin.random.Random
 
 @SuppressLint("DiscouragedApi")
-@Feature(name = "自动抢红包", categories = ["红包与支付"], description = "监听消息并自动拆开红包")
+@Feature(name = "自动抢红包", categories = ["红包与支付"], description = "监听消息并自动拆开红包（默认关闭；至少延迟 1 秒、每天最多 30 个/每小时 6 个、激活后 7 天养号期；自动抢红包有封号风险，后果自负）")
 object AutoOpenRedPackets : ClickableFeature(), IResolveDex {
     // 防封 v7：默认关。抢红包是默认开的功能里风险最高的（高频自动抢先触功能
     // 限制，再犯封号）；v6/v5 买家闪退后用户已同意把抢红包改成默认关。用户想抢

@@ -77,7 +77,7 @@ import kotlin.random.Random
 @Feature(
     name = "微信运动一键点赞",
     categories = ["系统与隐私"],
-    description = "在微信运动排行榜一键给全部好友点赞，或在设置页手动执行"
+    description = "在微信运动排行榜一键给好友点赞（单次最多 200 人，间隔至少 300ms；批量操作有封号风险，后果自负，默认关闭）"
 )
 object SportLikeAll : ClickableFeature(), IResolveDex {
 
@@ -406,15 +406,15 @@ object SportLikeAll : ClickableFeature(), IResolveDex {
     private fun beginSession(rows: List<RankRow>) {
         synchronized(likeLock) {
             queue.clear()
-            queue.addAll(rows)
+            queue.addAll(rows.take(200))
             retryAttempts.clear()
             successCount = 0
             failCount = 0
             inFlight = null
             sessionActive = true
         }
-        WeLogger.i(TAG, "开始一键点赞，共 ${rows.size} 人")
-        showToastSafe("开始点赞，共 ${rows.size} 人")
+        WeLogger.i(TAG, "开始一键点赞，共 ${minOf(rows.size, 200)} 人")
+        showToastSafe("开始点赞，共 ${minOf(rows.size, 200)} 人")
         sendNext()
     }
 
@@ -488,7 +488,7 @@ object SportLikeAll : ClickableFeature(), IResolveDex {
         }
         val min = minIntervalValue.toLongOrNull()?.coerceAtLeast(0L) ?: 300L
         val max = maxIntervalValue.toLongOrNull()?.coerceAtLeast(0L) ?: 800L
-        val safeMin = min.coerceAtLeast(100L)
+        val safeMin = min.coerceAtLeast(300L)
         val safeMax = maxOf(max, safeMin)
         val delayMs = if (safeMax > safeMin) Random.nextLong(safeMin, safeMax) else safeMin
         mainHandler.postDelayed({ runCatching { sendNext() } }, delayMs)

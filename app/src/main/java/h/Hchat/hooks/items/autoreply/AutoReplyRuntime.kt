@@ -320,10 +320,11 @@ object AutoReplyRuntime {
         if (initialDelayMs > 0) sleep(initialDelayMs)
         var sent = false
         for ((index, step) in steps.withIndex()) {
-            val delay = step.delayMs + if (step.randomDelay) Random.nextLong(0L, 2001L) else 0L
+            // 全功能版硬下限：自动回复至少延迟 1 秒并随机抖动。
+            val delay = step.delayMs.coerceAtLeast(1000L) + Random.nextLong(0L, 2001L)
             if (delay > 0) sleep(delay)
             sent = sendStep(context, target, step, message, replyAsQuote) || sent
-            if (index < steps.lastIndex && step.delayMs <= 0L) sleep(300L)
+            if (index < steps.lastIndex) sleep(1000L)
         }
         return sent
     }
@@ -2181,7 +2182,6 @@ object AutoReplyRuntime {
     }
 
     private fun isReplyCoolingDown(rule: AutoReplyRule, talker: String): Boolean {
-        if (rule.cooldownSeconds <= 0L) return false
         val key = replyCooldownKey(rule, talker)
         val lastReplyAt = lastReplyTimes[key] ?: return false
         val now = SystemClock.elapsedRealtime()
@@ -2191,7 +2191,6 @@ object AutoReplyRuntime {
     }
 
     private fun markReplyCooldown(rule: AutoReplyRule, talker: String) {
-        if (rule.cooldownSeconds <= 0L) return
         lastReplyTimes[replyCooldownKey(rule, talker)] = SystemClock.elapsedRealtime()
     }
 
@@ -2199,7 +2198,8 @@ object AutoReplyRuntime {
         "${rule.id}|$talker"
 
     private fun replyCooldownMillis(rule: AutoReplyRule): Long =
-        rule.cooldownSeconds.coerceAtMost(Long.MAX_VALUE / 1000L) * 1000L
+        // 全功能版硬下限：同一会话自动回复冷却至少 10 秒。
+        rule.cooldownSeconds.coerceIn(10L, Long.MAX_VALUE / 1000L) * 1000L
 
     private fun plainContent(message: WeChatMessageObserveApi.ObservedMessage): String {
         val raw = message.content.ifBlank { message.getContent() }.ifBlank { message.xml }
