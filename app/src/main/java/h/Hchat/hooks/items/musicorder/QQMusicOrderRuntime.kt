@@ -10,6 +10,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
 internal class QQMusicOrderRuntime(
@@ -22,6 +23,10 @@ internal class QQMusicOrderRuntime(
     private val executor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "HchatQQMusicOrder").apply { isDaemon = true }
     }
+    // 全功能版限频：同一会话 10 秒冷却，全局每天最多 100 次（内存计数，重启清零）。
+    private val lastSubmitByTalker = ConcurrentHashMap<String, Long>()
+    private var dailyDay = -1L
+    private var dailyCount = 0
 
     fun install(track: (Any) -> Unit) {
         WeChatApis.message().changes()?.let { changes ->
@@ -90,6 +95,7 @@ internal class QQMusicOrderRuntime(
     }
 
     private fun submit(talker: String, msgId: Long, sender: String, command: MusicCommand) {
+        if (!claimRateLimit(talker)) return
         executor.execute {
             runCatching { process(talker, msgId, sender, command) }
                 .onFailure {
@@ -97,6 +103,22 @@ internal class QQMusicOrderRuntime(
                     sendReply(talker, msgId, "处理失败")
                 }
         }
+    }
+
+    @Synchronized
+    private fun claimRateLimit(talker: String): Boolean {
+        val now = System.currentTimeMillis()
+        val last = lastSubmitByTalker[talker] ?: 0L
+        if (now - last < 10_000L) return false
+        val day = now / 86_400_000L
+        if (day != dailyDay) {
+            dailyDay = day
+            dailyCount = 0
+        }
+        if (dailyCount >= 100) return false
+        dailyCount++
+        lastSubmitByTalker[talker] = now
+        return true
     }
 
     private fun process(talker: String, msgId: Long, sender: String, command: MusicCommand) {

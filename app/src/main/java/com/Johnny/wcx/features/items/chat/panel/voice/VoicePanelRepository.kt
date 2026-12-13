@@ -208,7 +208,25 @@ object VoicePanelRepository {
         require(extension in supportedExtensions) { "不支持的音频格式: $extension" }
         val directory = packPath(requirePackName(packId)).also { it.createDirectories() }
         val destination = uniquePath(directory, safeFile)
-        input.use { Files.copy(it, destination) }
+        try {
+            input.use { source ->
+                Files.newOutputStream(destination).use { output ->
+                    val buffer = ByteArray(64 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val read = source.read(buffer)
+                        if (read < 0) break
+                        total += read
+                        require(total <= MAX_IMPORT_VOICE_BYTES) { "语音文件过大（上限 50MB）" }
+                        output.write(buffer, 0, read)
+                    }
+                    require(total > 0L) { "语音文件为空" }
+                }
+            }
+        } catch (e: Throwable) {
+            destination.deleteIfExists()
+            throw e
+        }
         destination.toItem(packId, PanelSource.IMPORTED, readStats())
     }
 
@@ -497,4 +515,5 @@ object VoicePanelRepository {
     private val reservedNames = setOf(".", "..", "clone_voices", RECENT_PACK_ID)
 
     private const val LEGACY_IMPORT_PACK = "已导入"
+    private const val MAX_IMPORT_VOICE_BYTES = 50L * 1024L * 1024L
 }

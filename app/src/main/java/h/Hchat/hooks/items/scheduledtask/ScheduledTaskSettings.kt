@@ -109,10 +109,10 @@ class ScheduledTaskSettings(context: Context?) {
         const val STATUS_PENDING = "pending"
         const val STATUS_RUNNING = "running"
 
-        const val DEFAULT_INTERVAL_SECONDS = 0
-        const val DEFAULT_MEDIA_INTERVAL_SECONDS = 0
-        const val DEFAULT_RANDOM_MIN_SECONDS = 0
-        const val DEFAULT_RANDOM_MAX_SECONDS = 3
+        const val DEFAULT_INTERVAL_SECONDS = 30
+        const val DEFAULT_MEDIA_INTERVAL_SECONDS = 5
+        const val DEFAULT_RANDOM_MIN_SECONDS = 5
+        const val DEFAULT_RANDOM_MAX_SECONDS = 15
 
         fun newDraft(now: Long = System.currentTimeMillis()): ScheduledTaskItem {
             val calendar = Calendar.getInstance().apply {
@@ -158,8 +158,8 @@ class ScheduledTaskSettings(context: Context?) {
                                 planTime = planTimes.firstOrNull() ?: 0L,
                                 repeatType = obj.optInt("repeatType", REPEAT_NONE),
                                 repeatDays = parseIntSet(obj.optJSONArray("repeatDays")),
-                                intervalSeconds = obj.optInt("intervalSeconds", DEFAULT_INTERVAL_SECONDS).coerceIn(0, 3600),
-                                mediaIntervalSeconds = obj.optInt("mediaIntervalSeconds", DEFAULT_MEDIA_INTERVAL_SECONDS).coerceIn(0, 3600),
+                                intervalSeconds = obj.optInt("intervalSeconds", DEFAULT_INTERVAL_SECONDS).coerceIn(30, 3600),
+                                mediaIntervalSeconds = obj.optInt("mediaIntervalSeconds", DEFAULT_MEDIA_INTERVAL_SECONDS).coerceIn(5, 3600),
                                 sendOnTimeout = obj.optBoolean("sendOnTimeout", DEFAULT_SEND_ON_TIMEOUT),
                                 status = obj.optString("status", STATUS_PENDING).ifBlank { STATUS_PENDING },
                                 lastExecutedTime = obj.optLong("lastExecutedTime", 0L),
