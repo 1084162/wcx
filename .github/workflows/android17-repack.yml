@@ -37,11 +37,7 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Install SDK platform 37 / NDK 29 / build-tools
-        run: |
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platforms;android-37" "ndk;29.0.13113456" "build-tools;37.0.0" >/dev/null
-          echo "sdk components installed"
+      # SDK platform 37 / NDK 29 由 AGP 按需自动下载（上游 CI 同款）；手动 sdkmanager 包名不存在已实测失败。
 
       - name: Setup ninja
         uses: seanmiddleditch/gha-setup-ninja@v6
@@ -108,7 +104,8 @@ jobs:
 
       - name: Verify alignment / config / signature / target
         run: |
-          BT="$ANDROID_HOME/build-tools/37.0.0"
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          echo "build-tools: $BT"
           python3 - <<'PY'
           import zipfile, json, glob, sys
           ok = True
