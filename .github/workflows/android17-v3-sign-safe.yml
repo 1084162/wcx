@@ -1,0 +1,187 @@
+name: Android17 V3 Sign Safe (stage)
+
+# 呆萌定制安卓17研发：safe 16KB 阶段包只有 v2 签名块，与 full 阶段包一样
+# 会在荣耀 Magic8（MagicOS 11/安卓17）安装器报「该安装包未包含任何证书」。
+# 本工作流复用 full 版成功路线：先按第三批同输入同方法重打 safe 阶段包
+# （现行公网 safe 包提取 origin+内嵌模块，PR #141 对齐 patcher，正式 key
+# 签名），再用 .github/scripts/add_v3_block.py 签名块手术补 v3 双签，
+# 并复核 v2/v3/指纹/target/16KB 对齐。产物仍是阶段构建，无真机验证，
+# 不宣称支持安卓17，不换买家现行 safe 下载。
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  v3sign-safe:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (signing-block script)
+        uses: actions/checkout@v7
+
+      - name: Checkout LSPatch v1.2 (apply PR #141 alignment diff)
+        uses: actions/checkout@v7
+        with:
+          repository: JingMatrix/LSPatch
+          ref: v1.2
+          path: lspatch
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: temurin
+
+      - name: Setup Android SDK (apksigner/aapt2 only)
+        uses: android-actions/setup-android@v4
+
+      - name: Build patched patcher jar (v1.2 + PR #141 alignment)
+        run: |
+          mkdir -p patcher/classes
+          curl -fsSL --http1.1 --retry 5 --retry-all-errors -o patcher/lspatch-v1.2-487-release.jar \
+            https://github.com/JingMatrix/LSPatch/releases/download/v1.2/lspatch-v1.2-487-release.jar
+          sha256sum patcher/lspatch-v1.2-487-release.jar
+          SRC=lspatch/patch/src/main/java/org/lsposed/patch/ApkPatcher.java
+          grep -n "constantForSuffix" "$SRC"
+          sed -i 's/AlignmentRules.constantForSuffix(".so", 4096)/AlignmentRules.constantForSuffix(".so", 16384)/; s/AlignmentRules.constantForSuffix(ORIGINAL_APK_ASSET_PATH, 4096)/AlignmentRules.constantForSuffix(ORIGINAL_APK_ASSET_PATH, 16384)/' "$SRC"
+          grep -n "constantForSuffix" "$SRC"
+          grep -q '".so", 16384' "$SRC" && grep -q 'ORIGINAL_APK_ASSET_PATH, 16384' "$SRC"
+          javac -cp patcher/lspatch-v1.2-487-release.jar -d patcher/classes "$SRC"
+          cp patcher/lspatch-v1.2-487-release.jar patcher/lspatch-patched.jar
+          jar uf patcher/lspatch-patched.jar -C patcher/classes org/lsposed/patch/ApkPatcher.class
+          sha256sum patcher/lspatch-patched.jar
+          java -jar patcher/lspatch-patched.jar --help | head -5
+
+      - name: Download current safe and extract origin + module
+        run: |
+          mkdir -p inputs stage out
+          curl -fsSL --http1.1 --retry 5 --retry-all-errors -C - -o inputs/safe-current.apk https://www.yixiaodian.top/dl/daimeng-wechat-8.0.79-safe.apk
+          echo "2f6d214aa4ba52ffccb23ec1f07415c9fbfb3cfd0ce5d78bdfbc82d4f78a1f9b  inputs/safe-current.apk" | sha256sum -c -
+          python3 - <<'PY'
+          import zipfile, zlib
+          path = "inputs/safe-current.apk"
+          z = zipfile.ZipFile(path)
+          raw = open(path, "rb")
+          for src, dst in (("assets/lspatch/origin.apk", "inputs/safe-origin.apk"),
+                           ("assets/lspatch/modules/com.Johnny.wcx.apk", "inputs/safe-module.apk")):
+              i = z.getinfo(src)
+              raw.seek(i.header_offset)
+              hdr = raw.read(30)
+              nlen = int.from_bytes(hdr[26:28], "little")
+              elen = int.from_bytes(hdr[28:30], "little")
+              raw.seek(i.header_offset + 30 + nlen + elen)
+              comp = raw.read(i.compress_size)
+              data = comp if i.compress_type == 0 else zlib.decompress(comp, -15)
+              assert len(data) == i.file_size, (dst, len(data), i.file_size)
+              open(dst, "wb").write(data)
+              print(dst, len(data))
+          PY
+          ls -la inputs/
+
+      - name: Prepare keystore from secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "::error::KEYSTORE_BASE64 missing"; exit 1; fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          SZ=$(stat -c%s "$RUNNER_TEMP/release.jks")
+          echo "keystore bytes: $SZ"
+          [ "$SZ" -gt 100 ]
+
+      - name: Repack safe stage (sigBypass=2, embedded, formal key)
+        env:
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          java -jar patcher/lspatch-patched.jar -l 2 -f -v \
+            -m inputs/safe-module.apk \
+            -k "$RUNNER_TEMP/release.jks" "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" \
+            -o stage/safe inputs/safe-origin.apk
+          ls -la stage/safe/
+          APK=$(ls stage/safe/*.apk)
+          cp "$APK" inputs/safe-stage.apk
+          stat -c "%n %s bytes" inputs/safe-stage.apk
+          sha256sum inputs/safe-stage.apk
+          echo "reference local safe stage: 309029848 bytes sha256 bdba7a138387f1aeec80d393aa11afff1de3734dc0499903dce725fece9fc70e"
+
+      # apksigner 重签会展开条目去重共享膨胀，改签名块手术：
+      # 保留原 v2 块，只插入 v3 块，文件本体与 16KB 对齐不变（同 full 版）。
+      - name: Add v3 signing block with formal key
+        env:
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          keytool -importkeystore \
+            -srckeystore "$RUNNER_TEMP/release.jks" -srcstoretype JKS \
+            -srcstorepass:env STORE_PASSWORD -srcalias "$KEY_ALIAS" \
+            -srckeypass:env KEY_PASSWORD \
+            -destkeystore "$RUNNER_TEMP/release.p12" -deststoretype PKCS12 \
+            -deststorepass:env STORE_PASSWORD -destkeypass:env KEY_PASSWORD \
+            -noprompt
+          openssl pkcs12 -in "$RUNNER_TEMP/release.p12" -nocerts -nodes \
+            -passin env:STORE_PASSWORD -out "$RUNNER_TEMP/key.pem" 2>/dev/null
+          openssl pkcs12 -in "$RUNNER_TEMP/release.p12" -clcerts -nokeys \
+            -passin env:STORE_PASSWORD -out "$RUNNER_TEMP/cert.pem" 2>/dev/null
+          openssl x509 -in "$RUNNER_TEMP/cert.pem" -outform DER -out "$RUNNER_TEMP/cert.der"
+          openssl pkey -in "$RUNNER_TEMP/key.pem" -pubout -outform DER -out "$RUNNER_TEMP/pub.der"
+          python3 .github/scripts/add_v3_block.py \
+            inputs/safe-stage.apk \
+            out/daimeng-wechat-8.0.79-safe-stage-v3.apk \
+            "$RUNNER_TEMP/key.pem" "$RUNNER_TEMP/cert.der" "$RUNNER_TEMP/pub.der"
+          rm -f "$RUNNER_TEMP/key.pem" "$RUNNER_TEMP/release.p12"
+          stat -c "%n %s bytes" out/daimeng-wechat-8.0.79-safe-stage-v3.apk
+          sha256sum out/daimeng-wechat-8.0.79-safe-stage-v3.apk
+          SZ=$(stat -c%s out/daimeng-wechat-8.0.79-safe-stage-v3.apk)
+          [ "$SZ" -lt 310000000 ]
+          echo "delta vs reference safe stage 309029848: $((SZ - 309029848)) bytes"
+
+      - name: Verify v2+v3 / cert / target / alignment
+        run: |
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          APK=out/daimeng-wechat-8.0.79-safe-stage-v3.apk
+          "$BT/apksigner" verify --verbose --print-certs --min-sdk-version 24 "$APK" | tee verify.txt
+          grep -q "Verified using v2 scheme.*: true" verify.txt
+          grep -q "Verified using v3 scheme.*: true" verify.txt
+          grep -qi "7151b7673a0dc95a5007a45c943ae8f23ceee21247c2c764acb4a4c73a72691d" verify.txt
+          "$BT/aapt2" dump badging "$APK" | grep -E "^package:|targetSdkVersion|sdkVersion" | head -4
+          "$BT/aapt2" dump badging "$APK" | grep -q "targetSdkVersion:'34'"
+          python3 - <<'PY'
+          import zipfile, json, sys
+          p = "out/daimeng-wechat-8.0.79-safe-stage-v3.apk"
+          z = zipfile.ZipFile(p)
+          ok = True
+          found = 0
+          for i in z.infolist():
+              if i.filename == "assets/lspatch/origin.apk" or i.filename.endswith("liblspatch.so"):
+                  with open(p, "rb") as f:
+                      f.seek(i.header_offset)
+                      hdr = f.read(30)
+                  nlen = int.from_bytes(hdr[26:28], "little")
+                  elen = int.from_bytes(hdr[28:30], "little")
+                  data_off = i.header_offset + 30 + nlen + elen
+                  rem = data_off % 16384
+                  found += 1
+                  print(f"{i.filename} size={i.file_size} method={i.compress_type} data_off={data_off} %16384={rem}")
+                  if rem != 0 or i.compress_type != 0:
+                      ok = False
+          print("aligned entries found:", found)
+          if found != 5:
+              ok = False
+          cfg = json.loads(z.read("assets/lspatch/config.json"))
+          print("config sigBypassLevel=", cfg.get("sigBypassLevel"), "useManager=", cfg.get("useManager"))
+          if cfg.get("sigBypassLevel") != 2 or cfg.get("useManager") is not False:
+              ok = False
+          sys.exit(0 if ok else 1)
+          PY
+
+      - name: Upload v3 safe stage artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: android17-safe-stage-v3
+          path: out/*.apk
+          retention-days: 7
