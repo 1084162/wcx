@@ -73,7 +73,8 @@ jobs:
         run: |
           BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           APK=out/daimeng-wechat-8.0.79-full-stage-v3.apk
-          "$BT/apksigner" verify --verbose --print-certs "$APK" | tee verify.txt
+          # verify 同样带 --min-sdk-version 24，否则按 manifest minSdk 28 只报 v3、v2 显 false
+          "$BT/apksigner" verify --verbose --print-certs --min-sdk-version 24 "$APK" | tee verify.txt
           grep -q "Verified using v2 scheme.*: true" verify.txt
           grep -q "Verified using v3 scheme.*: true" verify.txt
           grep -qi "7151b7673a0dc95a5007a45c943ae8f23ceee21247c2c764acb4a4c73a72691d" verify.txt
