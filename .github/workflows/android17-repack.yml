@@ -7,6 +7,9 @@ name: Android17 Repack (stage)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [android17-repack]
+    paths: ['.github/workflows/android17-repack.yml']
 
 permissions:
   contents: read
