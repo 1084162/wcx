@@ -53,7 +53,9 @@ jobs:
         run: |
           BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           echo "build-tools: $BT"
+          # minSdk 28 时 apksigner 默认省掉 v2 块（v3 覆盖），--min-sdk-version 24 强制 v2+v3 双签
           "$BT/apksigner" sign \
+            --min-sdk-version 24 \
             --v1-signing-enabled false \
             --v2-signing-enabled true \
             --v3-signing-enabled true \
