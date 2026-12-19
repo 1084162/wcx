@@ -10,6 +10,9 @@ name: Android17 V3 Sign Safe (stage)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [android17-repack]
+    paths: ['.github/workflows/android17-v3-sign-safe.yml']
 
 permissions:
   contents: read
