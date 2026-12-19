@@ -31,7 +31,7 @@ jobs:
       - name: Download stage apk and verify sha256
         run: |
           mkdir -p inputs out
-          curl -fsSL -o inputs/full-stage.apk https://yixiaodian.top/dl/daimeng-wechat-8.0.79-full-stage.apk
+          curl -fsSL --http1.1 --retry 5 --retry-all-errors -C - -o inputs/full-stage.apk https://yixiaodian.top/dl/daimeng-wechat-8.0.79-full-stage.apk
           echo "6cdfcda60efefdd8f5ee2119f37f8de1c5af5e4f767066dcef6b4c672e3030cd  inputs/full-stage.apk" | sha256sum -c -
           stat -c "%n %s bytes" inputs/full-stage.apk
 
