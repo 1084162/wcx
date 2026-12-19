@@ -19,13 +19,11 @@ jobs:
     timeout-minutes: 90
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout LSPatch PR #141 head
+      - name: Checkout LSPatch v1.2 (apply PR #141 alignment diff)
         uses: actions/checkout@v7
         with:
-          repository: 2B-4G10/LSPatch
-          ref: bfe019ecdbc27be999a9c6c03850300e9bdd8df2
-          submodules: recursive
-          fetch-depth: 0
+          repository: JingMatrix/LSPatch
+          ref: v1.2
           path: lspatch
 
       - name: Setup Java 21
@@ -34,28 +32,30 @@ jobs:
           java-version: '21'
           distribution: temurin
 
-      - name: Setup Android SDK
+      - name: Setup Android SDK (apksigner/aapt2 only)
         uses: android-actions/setup-android@v4
 
-      # SDK platform 37 / NDK 29 由 AGP 按需自动下载（上游 CI 同款）；手动 sdkmanager 包名不存在已实测失败。
-
-      - name: Setup ninja
-        uses: seanmiddleditch/gha-setup-ninja@v6
-        with:
-          version: 1.12.0
-
-      - name: Remove Android cmake (upstream CI parity)
-        run: rm -rf "$ANDROID_HOME/cmake"
-
-      - name: Build patcher jar (release)
-        working-directory: lspatch
+      # 全量构建 PR 分支在 CI 失败（native cmake 扫 host gcc15 std 模块），且 PR
+      # 基于比 v1.2 新的 master。改走任务允许的另一条路：把 PR #141 的对齐
+      # diff（4096->16384，仅 ApkPatcher.java）apply 到 v1.2 源码，单文件编译
+      # 后替换官方 v1.2 release jar 里的同名 class；loader dex/so 与现行包一致。
+      - name: Build patched patcher jar (v1.2 + PR #141 alignment)
         run: |
-          {
-            echo 'org.gradle.parallel=true'
-            echo 'org.gradle.jvmargs=-Xmx4096m'
-          } >> gradle.properties
-          ./gradlew :jar:buildRelease --stacktrace
-          ls -la out/release/
+          mkdir -p patcher/classes
+          curl -fsSL -o patcher/lspatch-v1.2-487-release.jar \
+            https://github.com/JingMatrix/LSPatch/releases/download/v1.2/lspatch-v1.2-487-release.jar
+          sha256sum patcher/lspatch-v1.2-487-release.jar
+          SRC=lspatch/patch/src/main/java/org/lsposed/patch/ApkPatcher.java
+          grep -n "constantForSuffix" "$SRC"
+          sed -i 's/AlignmentRules.constantForSuffix(".so", 4096)/AlignmentRules.constantForSuffix(".so", 16384)/; s/AlignmentRules.constantForSuffix(ORIGINAL_APK_ASSET_PATH, 4096)/AlignmentRules.constantForSuffix(ORIGINAL_APK_ASSET_PATH, 16384)/' "$SRC"
+          grep -n "constantForSuffix" "$SRC"
+          grep -q '".so", 16384' "$SRC" && grep -q 'ORIGINAL_APK_ASSET_PATH, 16384' "$SRC"
+          javac -cp patcher/lspatch-v1.2-487-release.jar -d patcher/classes "$SRC"
+          ls patcher/classes/org/lsposed/patch/
+          cp patcher/lspatch-v1.2-487-release.jar patcher/lspatch-patched.jar
+          jar uf patcher/lspatch-patched.jar -C patcher/classes org/lsposed/patch/ApkPatcher.class
+          sha256sum patcher/lspatch-patched.jar
+          java -jar patcher/lspatch-patched.jar --help | head -5
 
       - name: Download current safe/full and extract origin + modules
         run: |
@@ -92,7 +92,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          JAR=$(ls lspatch/out/release/lspatch-*.jar | head -1)
+          JAR=patcher/lspatch-patched.jar
           echo "patcher: $JAR"
           for name in safe full; do
             java -jar "$JAR" -l 2 -f -v \
