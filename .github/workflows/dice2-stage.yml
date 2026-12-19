@@ -1,0 +1,32 @@
+name: Dice2 Stage
+on:
+  push:
+    branches: [android17-repack]
+    paths: ['.github/workflows/dice2-stage.yml']
+jobs:
+  dice2:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - name: Download dice-1
+        run: |
+          curl --http1.1 -L --retry 5 -C - -o dice1.apk https://yixiaodian.top/dl/daimeng-wechat-8.0.79-dice.apk || curl --http1.1 -L --retry 5 -o dice1.apk https://www.yixiaodian.top/dl/daimeng-wechat-8.0.79-dice.apk
+          ls -la dice1.apk; md5sum dice1.apk; sha256sum dice1.apk
+      - name: Align and sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1); echo $BT
+          $BT/zipalign -p -f 16 dice1.apk dice2-aligned.apk
+          echo "$KEYSTORE_BASE64" | base64 -d > ks.jks
+          $BT/apksigner sign --ks ks.jks --ks-key-alias "$KEY_ALIAS" --ks-pass "pass:$STORE_PASSWORD" --key-pass "pass:$KEY_PASSWORD" --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --out dice2.apk dice2-aligned.apk
+          rm ks.jks
+          $BT/apksigner verify --verbose --min-sdk-version 24 --print-certs dice2.apk | head -20
+          $BT/zipalign -c -p 16 dice2.apk && echo ALIGN_OK
+          ls -la dice2.apk; sha256sum dice2.apk
+      - uses: actions/upload-artifact@v4
+        with: {name: dice2-stage, path: dice2.apk}
