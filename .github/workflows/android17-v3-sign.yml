@@ -1,0 +1,114 @@
+name: Android17 V3 Sign (stage)
+
+# 呆萌定制安卓17研发：全功能阶段包（16KB 对齐版）只有 v2 签名块，
+# 荣耀 Magic8（MagicOS 11/安卓17）安装报「该安装包未包含任何证书」。
+# 本工作流以正式 key 同证书补 v2+v3 双签并复核对齐/指纹/target，
+# 产物仍是阶段构建，不宣称支持安卓17。
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [android17-repack]
+    paths: ['.github/workflows/android17-v3-sign.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  v3sign:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Java 21
+        uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: temurin
+
+      - name: Setup Android SDK (apksigner/aapt2 only)
+        uses: android-actions/setup-android@v4
+
+      - name: Download stage apk and verify sha256
+        run: |
+          mkdir -p inputs out
+          curl -fsSL -o inputs/full-stage.apk https://yixiaodian.top/dl/daimeng-wechat-8.0.79-full-stage.apk
+          echo "6cdfcda60efefdd8f5ee2119f37f8de1c5af5e4f767066dcef6b4c672e3030cd  inputs/full-stage.apk" | sha256sum -c -
+          stat -c "%n %s bytes" inputs/full-stage.apk
+
+      - name: Prepare keystore from secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "::error::KEYSTORE_BASE64 missing"; exit 1; fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          SZ=$(stat -c%s "$RUNNER_TEMP/release.jks")
+          echo "keystore bytes: $SZ"
+          [ "$SZ" -gt 100 ]
+
+      - name: Re-sign v2+v3 with formal key
+        env:
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          echo "build-tools: $BT"
+          "$BT/apksigner" sign \
+            --v1-signing-enabled false \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --v4-signing-enabled false \
+            --ks "$RUNNER_TEMP/release.jks" \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:STORE_PASSWORD \
+            --key-pass env:KEY_PASSWORD \
+            --out out/daimeng-wechat-8.0.79-full-stage-v3.apk \
+            inputs/full-stage.apk
+          stat -c "%n %s bytes" out/daimeng-wechat-8.0.79-full-stage-v3.apk
+          sha256sum out/daimeng-wechat-8.0.79-full-stage-v3.apk
+
+      - name: Verify v2+v3 / cert / target / alignment
+        run: |
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          APK=out/daimeng-wechat-8.0.79-full-stage-v3.apk
+          "$BT/apksigner" verify --verbose --print-certs "$APK" | tee verify.txt
+          grep -q "Verified using v2 scheme.*: true" verify.txt
+          grep -q "Verified using v3 scheme.*: true" verify.txt
+          grep -qi "7151b7673a0dc95a5007a45c943ae8f23ceee21247c2c764acb4a4c73a72691d" verify.txt
+          "$BT/aapt2" dump badging "$APK" | grep -E "^package:|targetSdkVersion|sdkVersion" | head -4
+          "$BT/aapt2" dump badging "$APK" | grep -q "targetSdkVersion:'34'"
+          python3 - <<'PY'
+          import zipfile, json, sys
+          p = "out/daimeng-wechat-8.0.79-full-stage-v3.apk"
+          z = zipfile.ZipFile(p)
+          ok = True
+          found = 0
+          for i in z.infolist():
+              if i.filename == "assets/lspatch/origin.apk" or i.filename.endswith("liblspatch.so"):
+                  with open(p, "rb") as f:
+                      f.seek(i.header_offset)
+                      hdr = f.read(30)
+                  nlen = int.from_bytes(hdr[26:28], "little")
+                  elen = int.from_bytes(hdr[28:30], "little")
+                  data_off = i.header_offset + 30 + nlen + elen
+                  rem = data_off % 16384
+                  found += 1
+                  print(f"{i.filename} size={i.file_size} method={i.compress_type} data_off={data_off} %16384={rem}")
+                  if rem != 0 or i.compress_type != 0:
+                      ok = False
+          print("aligned entries found:", found)
+          if found != 5:
+              ok = False
+          cfg = json.loads(z.read("assets/lspatch/config.json"))
+          print("config sigBypassLevel=", cfg.get("sigBypassLevel"), "useManager=", cfg.get("useManager"))
+          if cfg.get("sigBypassLevel") != 2 or cfg.get("useManager") is not False:
+              ok = False
+          sys.exit(0 if ok else 1)
+          PY
+
+      - name: Upload v3 stage artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: android17-full-stage-v3
+          path: out/*.apk
+          retention-days: 7
