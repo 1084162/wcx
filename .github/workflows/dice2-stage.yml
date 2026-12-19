@@ -11,7 +11,8 @@ jobs:
         with: {distribution: temurin, java-version: '17'}
       - name: Download dice-1
         run: |
-          curl --http1.1 -L --retry 5 -C - -o dice1.apk https://yixiaodian.top/dl/daimeng-wechat-8.0.79-dice.apk || curl --http1.1 -L --retry 5 -o dice1.apk https://www.yixiaodian.top/dl/daimeng-wechat-8.0.79-dice.apk
+          curl --http1.1 -L --retry 5 -o dice1.apk https://www.yixiaodian.top/dl/daimeng-wechat-8.0.79-dice.apk
+          test $(stat -c%s dice1.apk) -eq 290488924
           ls -la dice1.apk; md5sum dice1.apk; sha256sum dice1.apk
       - name: Align and sign
         env:
