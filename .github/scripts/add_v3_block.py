@@ -105,7 +105,9 @@ def main():
         # 组装 v3 signer
         digests_seq = lp(struct.pack("<I", ALG_RSA_PKCS1_SHA256) + lp(digest))
         certs_seq = lp(cert_der)
-        signed_data = lp(digests_seq) + lp(certs_seq) + lp(b"")
+        # v3 signed_data: digests, certs, minSdk, maxSdk, additional attrs
+        signed_data = (lp(digests_seq) + lp(certs_seq)
+                       + struct.pack("<II", 28, 0x7FFFFFFF) + lp(b""))
         sig = subprocess.run(
             ["openssl", "dgst", "-sha256", "-sign", key_pem],
             input=signed_data, capture_output=True, check=True).stdout
