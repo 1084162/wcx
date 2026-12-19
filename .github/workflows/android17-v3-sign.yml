@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
   push:
     branches: [android17-repack]
-    paths: ['.github/workflows/android17-v3-sign.yml']
+    paths: ['.github/workflows/android17-v3-sign.yml', '.github/scripts/add_v3_block.py']
 
 permissions:
   contents: read
@@ -19,6 +19,9 @@ jobs:
     timeout-minutes: 60
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout (signing-block script)
+        uses: actions/checkout@v7
+
       - name: Setup Java 21
         uses: actions/setup-java@v5
         with:
@@ -45,29 +48,36 @@ jobs:
           echo "keystore bytes: $SZ"
           [ "$SZ" -gt 100 ]
 
-      - name: Re-sign v2+v3 with formal key
+      # apksigner 重签会展开条目去重共享（309MB->517MB），改签名块手术：
+      # 保留原 v2 块，只插入 v3 块，文件本体与 16KB 对齐不变。
+      - name: Add v3 signing block with formal key
         env:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
-          echo "build-tools: $BT"
-          # minSdk 28 时 apksigner 默认省掉 v2 块（v3 覆盖），--min-sdk-version 24 强制 v2+v3 双签
-          "$BT/apksigner" sign \
-            --min-sdk-version 24 \
-            --v1-signing-enabled false \
-            --v2-signing-enabled true \
-            --v3-signing-enabled true \
-            --v4-signing-enabled false \
-            --ks "$RUNNER_TEMP/release.jks" \
-            --ks-key-alias "$KEY_ALIAS" \
-            --ks-pass env:STORE_PASSWORD \
-            --key-pass env:KEY_PASSWORD \
-            --out out/daimeng-wechat-8.0.79-full-stage-v3.apk \
-            inputs/full-stage.apk
+          keytool -importkeystore \
+            -srckeystore "$RUNNER_TEMP/release.jks" -srcstoretype JKS \
+            -srcstorepass:env STORE_PASSWORD -srcalias "$KEY_ALIAS" \
+            -srckeypass:env KEY_PASSWORD \
+            -destkeystore "$RUNNER_TEMP/release.p12" -deststoretype PKCS12 \
+            -deststorepass:env STORE_PASSWORD -destkeypass:env KEY_PASSWORD \
+            -noprompt
+          openssl pkcs12 -in "$RUNNER_TEMP/release.p12" -nocerts -nodes \
+            -passin env:STORE_PASSWORD -out "$RUNNER_TEMP/key.pem" 2>/dev/null
+          openssl pkcs12 -in "$RUNNER_TEMP/release.p12" -clcerts -nokeys \
+            -passin env:STORE_PASSWORD -out "$RUNNER_TEMP/cert.pem" 2>/dev/null
+          openssl x509 -in "$RUNNER_TEMP/cert.pem" -outform DER -out "$RUNNER_TEMP/cert.der"
+          openssl pkey -in "$RUNNER_TEMP/key.pem" -pubout -outform DER -out "$RUNNER_TEMP/pub.der"
+          python3 .github/scripts/add_v3_block.py \
+            inputs/full-stage.apk \
+            out/daimeng-wechat-8.0.79-full-stage-v3.apk \
+            "$RUNNER_TEMP/key.pem" "$RUNNER_TEMP/cert.der" "$RUNNER_TEMP/pub.der"
+          rm -f "$RUNNER_TEMP/key.pem" "$RUNNER_TEMP/release.p12"
           stat -c "%n %s bytes" out/daimeng-wechat-8.0.79-full-stage-v3.apk
           sha256sum out/daimeng-wechat-8.0.79-full-stage-v3.apk
+          SZ=$(stat -c%s out/daimeng-wechat-8.0.79-full-stage-v3.apk)
+          [ "$SZ" -lt 310000000 ]
 
       - name: Verify v2+v3 / cert / target / alignment
         run: |
